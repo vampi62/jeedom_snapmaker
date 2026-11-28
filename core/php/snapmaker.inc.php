@@ -78,11 +78,12 @@ if (isset($result['returnstatus'])) {
 	unset($result['returnstatus']);
 }
 
-function getallvaluearray($snapmakerid,$liste, $keyorigin = "") {
-	$value_ignore = array("x","y","z","offsetX","offsetY","spindleSpeed","workSpeed"); // liste des valeurs a ne pas mettre a jour , x,y,z sont des valuer qui change regulierement pour eviter des ecriture inutile sur le disque on ne les mets pas a jour
+function getallvaluearray($snapmakerid, $liste, $keyorigin = "")
+{
+	$value_ignore = array("x", "y", "z", "offsetX", "offsetY", "spindleSpeed", "workSpeed"); // liste des valeurs a ne pas mettre a jour , x,y,z sont des valuer qui change regulierement pour eviter des ecriture inutile sur le disque on ne les mets pas a jour
 	foreach ($liste as $key => $value) {
 		if (is_array($value)) {
-			getallvaluearray($snapmakerid,$value,$keyorigin . "/" .$key);
+			getallvaluearray($snapmakerid, $value, $keyorigin . "/" . $key);
 		} else {
 			if (in_array($key, $value_ignore)) {
 				continue;
@@ -102,9 +103,9 @@ function getallvaluearray($snapmakerid,$liste, $keyorigin = "") {
 					}
 				}
 			} else {
-				log::add('snapmaker','debug',$keyorigin . "/" .$key . " - n'existe pas pour l'eqlogic " . $snapmakerid->getName());
+				log::add('snapmaker', 'debug', $keyorigin . "/" . $key . " - n'existe pas pour l'eqlogic " . $snapmakerid->getName());
 			}
 		}
 	}
 }
-getallvaluearray($snapmakerid,$result);
+getallvaluearray($snapmakerid, $result);
