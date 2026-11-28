@@ -70,7 +70,6 @@
         "démarrer": "iniziare",
         "désactiver": "disattivare",
         "désactiver auto-reconnexion": "disabilitare l'accesso automatico",
-        "désactiver l arret automatique": "disabilitare l'arresto automatico",
         "envoyer": "inviare",
         "envoyée avec succès": "inviato con successo",
         "erreur de communication avec la snapmaker": "errore di comunicazione con snapmaker",
@@ -136,6 +135,7 @@
         "0.3 a 1": "0.3 a 1",
         "12100 ne pas utiliser le même pour pour plusieurs machines": "12100 non utilizzare lo stesso dispositivo per più macchine",
         "401 - Accès non autorisé": "401 - Accesso non autorizzato",
+        "A200-300 \/ U1(clipper)": "A200-300 \/ U1 (clipper)",
         "Actions": "Stock",
         "Activer": "Attivare",
         "Ajouter": "Ajouter",
@@ -163,6 +163,7 @@
         "Paramètres spécifiques": "Parametri specifici",
         "Rechercher": "Ricercare",
         "Renseignez l'ip de l'imprimante snapmaker": "Inserire l'ip della stampante snapmaker",
+        "Renseignez le type de machine : A200-300 \/ U1(clipper)": "Indicare il tipo di macchina: A200-300 \/ U1 (clipper)",
         "Renseignez un port libre pour le daemon": "Inserire una porta libera per il demone",
         "Sauvegarder": "Sauvegarder",
         "Supprimer": "Supprimer",
@@ -179,6 +180,7 @@
         "status prise externe alimentation": "stato presa di alimentazione esterna",
         "temps de pause du daemon entre chaque verification de commande": "tempo di pausa del demone tra la verifica di ogni comando",
         "token": "gettone",
-        "token utiliser pour se connecter a la snapmaker": "token utilizzato per la connessione a snapmaker"
+        "token utiliser pour se connecter a la snapmaker": "token utilizzato per la connessione a snapmaker",
+        "type de machine": "tipo di macchina"
     }
 }
