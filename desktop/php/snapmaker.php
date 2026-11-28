@@ -128,6 +128,18 @@ $eqLogics = eqLogic::byType($plugin->getId());
 
 							<legend><i class="fas fa-cogs"></i> {{Paramètres spécifiques}}</legend>
 							<div class="form-group">
+								<label class="col-sm-4 control-label">{{type de machine}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez le type de machine : A200-300 / U1(clipper)}}"></i></sup>
+								</label>
+								<div class="col-sm-6">
+									<select type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="typemachine" placeholder="{{A200-300 / U1(clipper)}}">
+										<option value="A200-300">A200-300</option>
+										<option value="U1(clipper)">U1(clipper)</option>
+									</select>
+									<!-- <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="typemachine" placeholder="{{A200-300 / U1(clipper)}}"> -->
+								</div>
+							</div>
+							<div class="form-group">
 								<label class="col-sm-4 control-label">{{ip snapmaker}}
 									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez l'ip de l'imprimante snapmaker}}"></i></sup>
 								</label>

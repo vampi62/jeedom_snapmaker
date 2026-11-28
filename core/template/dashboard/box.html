@@ -16,44 +16,44 @@
 		global_#uid#_connect = false;
 		global_#uid#_printstatus = "";
 		if ('#refresh_id#' != '') {
-			document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .refresh').addEventListener('click', function() {
+			document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .refresh').addEventListener('click', function () {
 				jeedom.cmd.execute({ id: '#refresh_id#' });
 			});
 		} else {
 			let eqLogic = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .refresh');
 			eqLogic.parentNode.removeChild(eqLogic);
 		}
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isconnected').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isconnected').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprint').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprint').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3ddoubleprint').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3ddoubleprint').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .islaser').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .islaser').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .iscnc').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .iscnc').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .iscaissonon').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .iscaissonon').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isrotateon').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isrotateon').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isaliminfo').forEach(function(element) {
+		document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isaliminfo').forEach(function (element) {
 			element.style.display = 'none';
 		});
-		function #uid#js_snapmaker_printhtmltable(list, nom_tableau, listIndex) {
+		function #uid#js_snapmaker_printhtmltable(data, tableauId, headTable, commande) {
 			local_table = document.createElement("table");
 			local_thr = document.createElement("thead");
 			local_thr.style.position = "sticky";
@@ -61,11 +61,11 @@
 			local_thr.style.zIndex = "1";
 			local_tr = document.createElement("tr");
 			local_tr.setAttribute("style", "white-space: nowrap;");
-			for (const key in listIndex) {
+			for (column in headTable) {
 				local_th = document.createElement("th");
 				local_th.setAttribute("style", "padding: 5px;");
-				if (listIndex[key]['isVisible']) {
-					local_th.innerHTML = listIndex[key]['showName'];
+				if (headTable[column]['isVisible']) {
+					local_th.innerHTML = headTable[column]['showName'];
 				} else {
 					local_th.style.display = "none";
 				}
@@ -73,28 +73,44 @@
 			}
 			local_thr.appendChild(local_tr);
 			local_table.appendChild(local_thr);
-			// convert <'> to <"> in string before parse
-			list = JSON.stringify(list).replace(/'!!/g, '"');
-			list = JSON.parse(list.substring(1, list.length - 1)); // remove the first and last character of the string before parse
+
 			local_tb = document.createElement("tbody");
-			for (j = 0; list.length > j; j++) {
-				local_tr = document.createElement("tr");
-				for (const key in listIndex) {
-					local_td = document.createElement("td");
-					local_td.setAttribute("style", "padding: 5px;");
-					local_td.innerHTML = list[j][key];
-					if (!listIndex[key]['isVisible']) {
-						local_td.style.display = "none";
+			let commandes = new Array();
+			let rows = new Array();
+			try {
+				rows = JSON.parse(data);
+				for (j = 0; rows.length > j; j++) {
+					local_tr = document.createElement("tr");
+					for (column in headTable) {
+						local_td = document.createElement("td");
+						local_td.setAttribute("style", "padding: 5px;");
+						if (!headTable[column]['isVisible']) {
+							local_td.style.display = "none";
+						}
+						if (commande?.[column]) {
+							for (k = 0; commande[column].length > k; k++) {
+								local_td = document.createElement("td");
+								bouton_table = commande[column][k]
+								bouton_table = bouton_table.replaceAll("#value#", rows[j]?.[headTable[column][keyVal]]); // remplace value par la valeur de la premiere colonne de la ligne
+								commandes.push({type = column, value = rows[j]?.[headTable[column][keyVal]]});
+								local_td.innerHTML = bouton_table;
+							}
+						} else {
+							local_td.innerHTML = rows[j]?.[column];
+						}
+						local_tr.setAttribute("onclick", "#uid#js_snapmaker_selectfichier(" + j + ");");
+						local_tr.appendChild(local_td);
 					}
-					local_tr.appendChild(local_td);
+					local_tb.appendChild(local_tr);
 				}
-				local_tr.setAttribute("onclick", "#uid#js_snapmaker_selectfichier(" + j + ");");
-				local_tb.appendChild(local_tr);
+			} catch (e) {
+				return;
 			}
 			local_table.appendChild(local_tb);
 			local_table.setAttribute("class", "table table-condensed table-bordered table-striped");
-			document.querySelector('.cmd[data-eqlogic_id="' + nom_tableau + '"] .state').innerHTML = '';
-			document.querySelector('.cmd[data-eqlogic_id="' + nom_tableau + '"] .state').append(local_table);
+			document.querySelector('.cmd[data-eqlogic_id="' + tableauId + '"] .state').innerHTML = '';
+			document.querySelector('.cmd[data-eqlogic_id="' + tableauId + '"] .state').append(local_table);
+			return commandes; // retourne la liste des commandes a link a un event
 		}
 		function #uid#change_visibility_toolhead(local_value) {
 			if (local_value == "1") { // tete imprimante 3d 1 extrudeur
@@ -124,14 +140,14 @@
 			if (global_#uid#_connect) {
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .isconnected')
 			} else {
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isconnected').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isconnected').forEach(function (element) {
 					element.style.display = 'none';
 				});
 			}
 		}
 
 		function #uid#showElementInQuerySelector(querySelector) {
-			document.querySelectorAll(querySelector).forEach(function(element) {
+			document.querySelectorAll(querySelector).forEach(function (element) {
 				if (element.classList.contains('show-run-in')) {
 					element.style.display = '';
 				} else if (element.classList.contains('show-block')) {
@@ -147,50 +163,50 @@
 			if (local_value == "PAUSED") {
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle')
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .smresume')
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .smstop')
 			} else if (local_value == "RUNNING") {
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning')
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .smpause')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .smstop')
 				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '';
 			} else if (local_value == "IDLE") {
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smpause').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smpause').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smstop').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smstop').forEach(function (element) {
 					element.style.display = 'none';
 				});
 			} else {// retirer toutes les commandes
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .is3dprintpauseoridle').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .isprintrunning').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smpause').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smpause').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smresume').forEach(function (element) {
 					element.style.display = 'none';
 				});
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smstop').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .smstop').forEach(function (element) {
 					element.style.display = 'none';
 				});
 			}
@@ -198,22 +214,22 @@
 		function #uid#switch_connect(stats) {
 			if (stats == '1') { // connecter
 				global_#uid#_connect = true;
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconoff').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconoff').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconon')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .connect').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .connect').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .disconnect')
 				document.querySelector('.cmd[data-cmd_id="#printStatus_id#"] .firstloginmsg').innerHTML = '';
 			} else if (stats == '2') { // première connexion
 				global_#uid#_connect = false;
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconoff').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconoff').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconon')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .connect').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .connect').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .disconnect')
@@ -221,11 +237,11 @@
 			} else { // pas de connexion
 				global_#uid#_connect = false;
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconoff')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconon').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .iconon').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				#uid#showElementInQuerySelector('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .connect')
-				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .disconnect').forEach(function(element) {
+				document.querySelectorAll('.eqLogic[data-eqLogic_id="#id#"] .statusimpr .disconnect').forEach(function (element) {
 					element.style.display = 'none';
 				});
 				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .start').setAttribute('disabled', true);
@@ -364,9 +380,9 @@
 			let axerotatif = "";
 			_tbody.rows[postion_tableau].classList.add('highlight');
 			// if click outside the Pan_fichier
-			document.body.addEventListener('click', function(event) {
+			document.body.addEventListener('click', function (event) {
 				if (!document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_fichier').contains(event.target)) {
-					document.body.removeEventListener('click', function(event) { });
+					document.body.removeEventListener('click', function (event) { });
 					document.querySelector('.cmd[data-eqlogic_id="#filelist_id#"] .state .highlight')?.classList.remove('highlight');
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .deletefile').setAttribute('disabled', true);
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .download').setAttribute('disabled', true);
@@ -464,11 +480,11 @@
 		}
 
 		#uid#change_visibility_toolhead('#headType#');
-		jeedom.cmd.addUpdateFunction('#headType_id#', function(_options) {
+		jeedom.cmd.addUpdateFunction('#headType_id#', function (_options) {
 			#uid#change_visibility_toolhead(_options.display_value);
 		});
 		#uid#switch_caisson('#hasEnclosure#')
-		jeedom.cmd.addUpdateFunction('#hasEnclosure_id#', function(_options) {
+		jeedom.cmd.addUpdateFunction('#hasEnclosure_id#', function (_options) {
 			#uid#switch_caisson(_options.display_value)
 		});
 	</script>
@@ -496,6 +512,7 @@
 				<div class="menu-menu">
 					<div class="content-xs titre">
 						<strong>{{MENU PRINCIPAL}}</strong>
+						<span class="label label-default" style="margin-left:6px;font-size:0.75em;">#typemachine#</span>
 					</div>
 					<div class="contenue">
 						<div class="statusimpr">
@@ -526,13 +543,13 @@
 								</div>
 								<script>
 									#uid#switch_connect('#statusconnect#');
-									document.querySelector('.cmd[data-cmd_id="#connect_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#connect_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#connect_id#' })
 									})
-									document.querySelector('.cmd[data-cmd_id="#disconnect_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#disconnect_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#disconnect_id#' })
 									})
-									jeedom.cmd.addUpdateFunction('#statusconnect_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#statusconnect_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#statusconnect_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										#uid#switch_connect(_options.display_value);
@@ -568,13 +585,13 @@
 							</div>
 							<script>
 								#uid#switch_reconnect('#autoconnect#');
-								document.querySelector('.cmd[data-cmd_id="#setautoconnect_id#"] .action').addEventListener('click', function() {
+								document.querySelector('.cmd[data-cmd_id="#setautoconnect_id#"] .action').addEventListener('click', function () {
 									jeedom.cmd.execute({ id: '#setautoconnect_id#' })
 								})
-								document.querySelector('.cmd[data-cmd_id="#unsetautoconnect_id#"] .action').addEventListener('click', function() {
+								document.querySelector('.cmd[data-cmd_id="#unsetautoconnect_id#"] .action').addEventListener('click', function () {
 									jeedom.cmd.execute({ id: '#unsetautoconnect_id#' })
 								})
-								jeedom.cmd.addUpdateFunction('#autoconnect_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#autoconnect_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#autoconnect_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									#uid#switch_reconnect(_options.display_value);
@@ -592,7 +609,7 @@
 							</div>
 							<script>
 								#uid#change_visibility_status('#printStatus#');
-								jeedom.cmd.addUpdateFunction('#printStatus_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#printStatus_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#printStatus_id#"]');
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate);
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -631,25 +648,25 @@
 									</div>
 									<script>
 										#uid#_set_value_zoffset(#offsetZ#)
-										document.querySelector('.cmd[data-cmd_id="#setzoffset_id#"] .action').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#setzoffset_id#"] .action').addEventListener('click', function () {
 											#uid#_set_value_zoffset(parseFloat(document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .in_value').value))
 											jeedom.cmd.execute({ id: '#setzoffset_id#', value: { message: parseFloat(document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .in_value').value).toFixed(2) } });
 										})
-										document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .bt_plus').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .bt_plus').addEventListener('click', function () {
 											let max = 2
 											let step = 0.05
 											if (parseFloat(document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .in_value').value) <= max - step) {
 												#uid#_set_value_zoffset(parseFloat(document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .in_value').value) + step)
 											}
 										})
-										document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .bt_minus').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .bt_minus').addEventListener('click', function () {
 											let min = -2
 											let step = 0.05
 											if (parseFloat(document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .in_value').value) >= min + step) {
 												#uid#_set_value_zoffset(parseFloat(document.querySelector('.cmd[data-cmd_id="#offsetZ_id#"] .in_value').value) - step)
 											}
 										})
-										jeedom.cmd.addUpdateFunction('#offsetZ_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#offsetZ_id#', function (_options) {
 											#uid#_set_value_zoffset(_options.display_value)
 										});
 									</script>
@@ -683,25 +700,25 @@
 								</div>
 								<script>
 									#uid#_set_value_saveworkSpeed(parseFloat(#saveworkSpeed#))
-									document.querySelector('.cmd[data-cmd_id="#setspeed_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#setspeed_id#"] .action').addEventListener('click', function () {
 										#uid#_set_value_saveworkSpeed(parseFloat(document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .in_value').value))
 										jeedom.cmd.execute({ id: '#setspeed_id#', value: { message: parseFloat(document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .in_value').value).toFixed(0) } });
 									})
-									document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .bt_plus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .bt_plus').addEventListener('click', function () {
 										let max = 200
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .in_value').value) <= max - step) {
 											#uid#_set_value_saveworkSpeed(parseFloat(document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .in_value').value) + step)
 										}
 									})
-									document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .bt_minus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .bt_minus').addEventListener('click', function () {
 										let min = 1
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .in_value').value) >= min + step) {
 											#uid#_set_value_saveworkSpeed(parseFloat(document.querySelector('.cmd[data-cmd_id="#saveworkSpeed_id#"] .in_value').value) - step)
 										}
 									})
-									jeedom.cmd.addUpdateFunction('#saveworkSpeed_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#saveworkSpeed_id#', function (_options) {
 										#uid#_set_value_saveworkSpeed(parseFloat(_options.display_value))
 									});
 								</script>
@@ -729,13 +746,13 @@
 									</div>
 								</div>
 								<script>
-									document.querySelector('.cmd[data-cmd_id="#pause_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#pause_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#pause_id#' })
 									})
-									document.querySelector('.cmd[data-cmd_id="#resume_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#resume_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#resume_id#' })
 									})
-									document.querySelector('.cmd[data-cmd_id="#stop_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#stop_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#stop_id#' })
 									})
 								</script>
@@ -748,7 +765,7 @@
 										<strong class="state">#fileName#</strong>
 									</div>
 									<script>
-										jeedom.cmd.addUpdateFunction('#fileName_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#fileName_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#fileName_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -770,7 +787,7 @@
 											progress#uid# = 0
 										}
 										document.querySelector('.cmd[data-cmd_id="#progress_id#"] .state1').innerHTML = parseFloat(progress#uid# * 100).toFixed(2);
-										jeedom.cmd.addUpdateFunction('#progress_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#progress_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#progress_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											if (_options.display_value == '') {
@@ -791,12 +808,12 @@
 										<strong class="state3">#totalLines#</strong>
 									</div>
 									<script>
-										jeedom.cmd.addUpdateFunction('#currentLine_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#currentLine_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#currentLine_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											cmd.querySelector('.state1').innerHTML = _options.display_value;
 										});
-										jeedom.cmd.addUpdateFunction('#totalLines_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#totalLines_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#currentLine_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											cmd.querySelector('.state3').innerHTML = _options.display_value;
@@ -813,7 +830,7 @@
 									</div>
 									<script>
 										#uid#_set_value_Time(document.querySelector('.cmd[data-cmd_id="#elapsedTime_id#"]'), #elapsedTime#)
-										jeedom.cmd.addUpdateFunction('#elapsedTime_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#elapsedTime_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#elapsedTime_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											#uid#_set_value_Time(cmd, _options.display_value)
@@ -830,7 +847,7 @@
 									</div>
 									<script>
 										#uid#_set_value_Time(document.querySelector('.cmd[data-cmd_id="#remainingTime_id#"]'), #remainingTime#)
-										jeedom.cmd.addUpdateFunction('#remainingTime_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#remainingTime_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#remainingTime_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											#uid#_set_value_Time(cmd, _options.display_value)
@@ -873,7 +890,7 @@
 							</div>
 							<script>
 								#uid#switch_rotate(#rotaryModule#)
-								jeedom.cmd.addUpdateFunction('#rotaryModule_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#rotaryModule_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#rotaryModule_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -890,7 +907,7 @@
 								<strong class="state">#emergencyStopButton#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#emergencyStopButton_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#emergencyStopButton_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#emergencyStopButton_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -906,7 +923,7 @@
 								<strong class="state">#airPurifier#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#airPurifier_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#airPurifier_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#airPurifier_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -934,7 +951,7 @@
 									<strong class="state4"> °C</strong>
 								</div>
 								<script>
-									jeedom.cmd.addUpdateFunction('#heatedBedTemperature_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#heatedBedTemperature_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#heatedBedTemperature_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										cmd.querySelector('.state1').innerHTML = _options.display_value;
@@ -954,7 +971,7 @@
 										<strong class="state4"> °C</strong>
 									</div>
 									<script>
-										jeedom.cmd.addUpdateFunction('#nozzleTemperature_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#nozzleTemperature_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#nozzleTemperature_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											cmd.querySelector('.state1').innerHTML = _options.display_value;
@@ -974,7 +991,7 @@
 									<strong class="state4"> °C</strong>
 								</div>
 								<script>
-									jeedom.cmd.addUpdateFunction('#nozzleTemperature1_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#nozzleTemperature1_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#nozzleTemperature1_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										cmd.querySelector('.state1').innerHTML = _options.display_value;
@@ -993,7 +1010,7 @@
 									<strong class="state4"> °C</strong>
 								</div>
 								<script>
-									jeedom.cmd.addUpdateFunction('#nozzleTemperature2_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#nozzleTemperature2_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#nozzleTemperature2_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										cmd.querySelector('.state1').innerHTML = _options.display_value;
@@ -1029,25 +1046,25 @@
 								</div>
 								<script>
 									#uid#_set_value_heatedBedTargetTemperature(#heatedBedTargetTemperature#)
-									document.querySelector('.cmd[data-cmd_id="#settempbed_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#settempbed_id#"] .action').addEventListener('click', function () {
 										#uid#_set_value_heatedBedTargetTemperature(parseFloat(document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .in_value').value))
 										jeedom.cmd.execute({ id: '#settempbed_id#', value: { message: parseFloat(document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .in_value').value).toFixed(0) } });
 									})
-									document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .bt_plus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .bt_plus').addEventListener('click', function () {
 										let max = 100
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .in_value').value) <= max - step) {
 											#uid#_set_value_heatedBedTargetTemperature(parseFloat(document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .in_value').value) + step)
 										}
 									})
-									document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .bt_minus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .bt_minus').addEventListener('click', function () {
 										let min = 0
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .in_value').value) >= min + step) {
 											#uid#_set_value_heatedBedTargetTemperature(parseFloat(document.querySelector('.cmd[data-cmd_id="#heatedBedTargetTemperature_id#"] .in_value').value) - step)
 										}
 									})
-									jeedom.cmd.addUpdateFunction('#heatedBedTargetTemperature_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#heatedBedTargetTemperature_id#', function (_options) {
 										#uid#_set_value_heatedBedTargetTemperature(_options.display_value)
 										document.querySelector('.cmd[data-cmd_id="#heatedBedTemperature_id#"] .state3').innerHTML = _options.display_value;
 									});
@@ -1083,25 +1100,25 @@
 								</div>
 								<script>
 									#uid#_set_value_nozzleTargetTemperature(#nozzleTargetTemperature#)
-									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .action').addEventListener('click', function () {
 										#uid#_set_value_nozzleTargetTemperature(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .in_value').value))
 										jeedom.cmd.execute({ id: '#settempnozzle_id#', value: { message: parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .in_value').value).toFixed(0) } });
 									})
-									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .bt_plus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .bt_plus').addEventListener('click', function () {
 										let max = 300
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .in_value').value) <= max - step) {
 											#uid#_set_value_nozzleTargetTemperature(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .in_value').value) + step)
 										}
 									})
-									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .bt_minus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .bt_minus').addEventListener('click', function () {
 										let min = 0
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .in_value').value) >= min + step) {
 											#uid#_set_value_nozzleTargetTemperature(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature_id#"] .in_value').value) - step)
 										}
 									})
-									jeedom.cmd.addUpdateFunction('#nozzleTargetTemperature_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#nozzleTargetTemperature_id#', function (_options) {
 										#uid#_set_value_nozzleTargetTemperature(_options.display_value)
 										document.querySelector('.cmd[data-cmd_id="#nozzleTemperature_id#"] .state3').innerHTML = _options.display_value;
 									});
@@ -1138,25 +1155,25 @@
 									</div>
 									<script>
 										#uid#_set_value_nozzleTargetTemperature1(#nozzleTargetTemperature1#)
-										document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .action').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .action').addEventListener('click', function () {
 											#uid#_set_value_nozzleTargetTemperature1(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .in_value').value))
 											jeedom.cmd.execute({ id: '#settempnozzle1_id#', value: { message: parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .in_value').value).toFixed(0) } });
 										})
-										document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .bt_plus').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .bt_plus').addEventListener('click', function () {
 											let max = 300
 											let step = 1
 											if (parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .in_value').value) <= max - step) {
 												#uid#_set_value_nozzleTargetTemperature1(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .in_value').value) + step)
 											}
 										})
-										document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .bt_minus').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .bt_minus').addEventListener('click', function () {
 											let min = 0
 											let step = 1
 											if (parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .in_value').value) >= min + step) {
 												#uid#_set_value_nozzleTargetTemperature1(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature1_id#"] .in_value').value) - step)
 											}
 										})
-										jeedom.cmd.addUpdateFunction('#nozzleTargetTemperature1_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#nozzleTargetTemperature1_id#', function (_options) {
 											#uid#_set_value_nozzleTargetTemperature1(_options.display_value)
 											document.querySelector('.cmd[data-cmd_id="#nozzleTemperature1_id#"] .state3').innerHTML = _options.display_value;
 										});
@@ -1194,25 +1211,25 @@
 								</div>
 								<script>
 									#uid#_set_value_nozzleTargetTemperature2(#nozzleTargetTemperature2#)
-									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .action').addEventListener('click', function () {
 										#uid#_set_value_nozzleTargetTemperature2(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .in_value').value))
 										jeedom.cmd.execute({ id: '#settempnozzle2_id#', value: { message: parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .in_value').value).toFixed(0) } });
 									})
-									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .bt_plus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .bt_plus').addEventListener('click', function () {
 										let max = 300
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .in_value').value) <= max - step) {
 											#uid#_set_value_nozzleTargetTemperature2(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .in_value').value) + step)
 										}
 									})
-									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .bt_minus').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .bt_minus').addEventListener('click', function () {
 										let min = 0
 										let step = 1
 										if (parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .in_value').value) >= min + step) {
 											#uid#_set_value_nozzleTargetTemperature2(parseFloat(document.querySelector('.cmd[data-cmd_id="#nozzleTargetTemperature2_id#"] .in_value').value) - step)
 										}
 									})
-									jeedom.cmd.addUpdateFunction('#nozzleTargetTemperature2_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#nozzleTargetTemperature2_id#', function (_options) {
 										#uid#_set_value_nozzleTargetTemperature2(_options.display_value)
 										document.querySelector('.cmd[data-cmd_id="#nozzleTemperature2_id#"] .state3').innerHTML = _options.display_value;
 									});
@@ -1237,10 +1254,10 @@
 								</div>
 							</div>
 							<script>
-								document.querySelector('.cmd[data-cmd_id="#reload_id#"] .action').addEventListener('click', function() {
+								document.querySelector('.cmd[data-cmd_id="#reload_id#"] .action').addEventListener('click', function () {
 									jeedom.cmd.execute({ id: '#reload_id#' })
 								})
-								document.querySelector('.cmd[data-cmd_id="#unload_id#"] .action').addEventListener('click', function() {
+								document.querySelector('.cmd[data-cmd_id="#unload_id#"] .action').addEventListener('click', function () {
 									jeedom.cmd.execute({ id: '#unload_id#' })
 								})
 							</script>
@@ -1253,7 +1270,7 @@
 								<strong class="state">#isFilamentOut#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#isFilamentOut_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#isFilamentOut_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#isFilamentOut_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -1270,7 +1287,7 @@
 								<strong class="state">#laserCamera#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#laserCamera_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#laserCamera_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#laserCamera_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -1285,7 +1302,7 @@
 								<strong class="state">#laserPower#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#laserPower_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#laserPower_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#laserPower_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -1300,7 +1317,7 @@
 								<strong class="state">#laserFocalLength#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#laserFocalLength_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#laserFocalLength_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#laserFocalLength_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -1315,7 +1332,7 @@
 								<strong class="state">#laser10WErrorState#</strong>
 							</div>
 							<script>
-								jeedom.cmd.addUpdateFunction('#laser10WErrorState_id#', function(_options) {
+								jeedom.cmd.addUpdateFunction('#laser10WErrorState_id#', function (_options) {
 									let cmd = document.querySelector('.cmd[data-cmd_id="#laser10WErrorState_id#"]')
 									cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 									cmd.querySelector('.state').innerHTML = _options.display_value;
@@ -1374,13 +1391,13 @@
 										}
 									}
 									#uid#updatelight_but('#led#');
-									document.querySelector('.cmd[data-cmd_id="#setlight_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#setlight_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#setlight_id#' })
 									})
-									document.querySelector('.cmd[data-cmd_id="#unsetlight_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#unsetlight_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#unsetlight_id#' })
 									})
-									jeedom.cmd.addUpdateFunction('#led_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#led_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#led_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										#uid#updatelight_but(_options.display_value);
@@ -1430,13 +1447,13 @@
 										}
 									}
 									#uid#updatefan_but('#fan#');
-									document.querySelector('.cmd[data-cmd_id="#setfan_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#setfan_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#setfan_id#' })
 									})
-									document.querySelector('.cmd[data-cmd_id="#unsetfan_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#unsetfan_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#unsetfan_id#' })
 									})
-									jeedom.cmd.addUpdateFunction('#fan_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#fan_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#fan_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										#uid#updatefan_but(_options.display_value);
@@ -1501,13 +1518,13 @@
 										}
 									}
 									#uid#updatsifopen_but('#stopIfEnclosureDoorOpen#');
-									document.querySelector('.cmd[data-cmd_id="#setpauseifopen_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#setpauseifopen_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#setpauseifopen_id#' })
 									})
-									document.querySelector('.cmd[data-cmd_id="#unsetpauseifopen_id#"] .action').addEventListener('click', function() {
+									document.querySelector('.cmd[data-cmd_id="#unsetpauseifopen_id#"] .action').addEventListener('click', function () {
 										jeedom.cmd.execute({ id: '#unsetpauseifopen_id#' })
 									})
-									jeedom.cmd.addUpdateFunction('#stopIfEnclosureDoorOpen_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#stopIfEnclosureDoorOpen_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#stopIfEnclosureDoorOpen_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										#uid#updatsifopen_but(_options.display_value);
@@ -1527,7 +1544,7 @@
 										}
 									}
 									#uid#updatsisopen_but('#isEnclosureDoorOpen#');
-									jeedom.cmd.addUpdateFunction('#isEnclosureDoorOpen_id#', function(_options) {
+									jeedom.cmd.addUpdateFunction('#isEnclosureDoorOpen_id#', function (_options) {
 										let cmd = document.querySelector('.cmd[data-cmd_id="#isEnclosureDoorOpen_id#"]')
 										cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 										#uid#updatsisopen_but(_options.display_value);
@@ -1568,10 +1585,10 @@
 						</div>
 						<script>
 							#uid#switch_alim('#aliminfo#');
-							document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .cmd[data-cmd_id="#onalim_id#"] .action').addEventListener('click', function() {
+							document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .cmd[data-cmd_id="#onalim_id#"] .action').addEventListener('click', function () {
 								jeedom.cmd.execute({ id: '#onalim_id#' })
 							})
-							document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .cmd[data-cmd_id="#offalim_id#"] .action').addEventListener('click', function() {
+							document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .cmd[data-cmd_id="#offalim_id#"] .action').addEventListener('click', function () {
 								if (global_#uid#_printstatus == "IDLE") {
 								jeedom.cmd.execute({ id: '#offalim_id#' })
 							} else {
@@ -1581,7 +1598,7 @@
 								})
 							}
 							})
-							jeedom.cmd.addUpdateFunction('#aliminfo_id#', function(_options) {
+							jeedom.cmd.addUpdateFunction('#aliminfo_id#', function (_options) {
 								let cmd = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .cmd[data-cmd_id="#aliminfo_id#"]')
 								cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 								#uid#switch_alim(_options.display_value);
@@ -1615,18 +1632,19 @@
 										data-cmd_id="#unsetautoshutdown_id#" data-cmd_uid="cmd#unsetautoshutdown_uid#"
 										data-version="dashboard" data-eqlogic_id="#id#">
 										<div class="content-sm">
-											<a class="btn btn-sm btn-default action">{{désactiver l arret automatique}}</a>
+											<a class="btn btn-sm btn-default action">{{désactiver l arret
+												automatique}}</a>
 										</div>
 									</div>
 									<script>
 										#uid#switch_shutdown('#autoshutdown#');
-										document.querySelector('.cmd[data-cmd_id="#setautoshutdown_id#"] .action').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#setautoshutdown_id#"] .action').addEventListener('click', function () {
 											jeedom.cmd.execute({ id: '#setautoshutdown_id#' })
 										})
-										document.querySelector('.cmd[data-cmd_id="#unsetautoshutdown_id#"] .action').addEventListener('click', function() {
+										document.querySelector('.cmd[data-cmd_id="#unsetautoshutdown_id#"] .action').addEventListener('click', function () {
 											jeedom.cmd.execute({ id: '#unsetautoshutdown_id#' })
 										})
-										jeedom.cmd.addUpdateFunction('#autoshutdown_id#', function(_options) {
+										jeedom.cmd.addUpdateFunction('#autoshutdown_id#', function (_options) {
 											let cmd = document.querySelector('.cmd[data-cmd_id="#autoshutdown_id#"]')
 											cmd.setAttribute('title', '{{Valeur du :}} ' + _options.collectDate)
 											#uid#switch_shutdown(_options.display_value);
@@ -1651,17 +1669,18 @@
 				</div>
 			</div>
 			<script>
-				jeedom.cmd.addUpdateFunction('#filelist_id#', function(_options) {
+				jeedom.cmd.addUpdateFunction('#filelist_id#', function (_options) {
 					let listIndex = {
-						'name':{'isVisible':true,'showName':'{{nom}}'},
-						'size':{'isVisible':true,'showName':'{{taille}}'},
-						'date':{'isVisible':true,'showName':'{{date}}'},
-						'type':{'isVisible':true,'showName':'{{outil}}'},
-						'lines':{'isVisible':false,'showName':''},
-						'time':{'isVisible':false,'showName':''},
+						'name': { 'isVisible': true, 'showName': '{{nom}}' },
+						'size': { 'isVisible': true, 'showName': '{{taille}}' },
+						'date': { 'isVisible': true, 'showName': '{{date}}' },
+						'type': { 'isVisible': true, 'showName': '{{outil}}' },
+						'lines': { 'isVisible': false, 'showName': '' },
+						'time': { 'isVisible': false, 'showName': '' },
 						//'thumbnail':{'isVisible':false,'showName':''},
-						'tool':{'isVisible':false,'showName':''},
-						'rotate':{'isVisible':false,'showName':''}};
+						'tool': { 'isVisible': false, 'showName': '' },
+						'rotate': { 'isVisible': false, 'showName': '' }
+					};
 					#uid#js_snapmaker_printhtmltable(_options.display_value, '#filelist_id#', listIndex);
 				});
 				jeedom.cmd.refreshValue([{ cmd_id: '#filelist_id#', display_value: "#filelist#", valueDate: '#filelist_valueDate#', collectDate: '#filelist_collectDate#', alertLevel: '#filelist_alertLevel#' }]);
@@ -1746,7 +1765,7 @@
 			data-cmd_id="#sendfile_id#" data-cmd_uid="cmd#sendfile_uid#" data-version="dashboard"
 			data-template="default" data-eqlogic_id="#id#">
 			<script>
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .deletefile').addEventListener('click', async function() {
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .deletefile').addEventListener('click', async function () {
 					// if is disabled
 					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .deletefile').getAttribute('disabled') == 'true') {
 						return;
@@ -1756,16 +1775,16 @@
 						type: "POST",
 						url: "plugins/snapmaker/core/ajax/snapmaker.ajax.php",
 						data: { action: 'delete', id: '#id#', file: fileName },
-						success: function(response) {
+						success: function (response) {
 							#uid#js_snapmaker_selectfichier(-1);
 						},
-						error: function(request, status, error) {
+						error: function (request, status, error) {
 							handleAjaxError(request, status, error);
 						}
 					});
 					jeedom.cmd.execute({ id: '#refresh_id#' });
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .reprise').addEventListener('click', async function() {
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .reprise').addEventListener('click', async function () {
 					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .reprise').getAttribute('disabled') == 'true') {
 						return;
 					}
@@ -1777,16 +1796,16 @@
 						type: "POST",
 						url: "plugins/snapmaker/core/ajax/snapmaker.ajax.php",
 						data: { action: 'reprise', id: '#id#', file: fileName, line: line, percent: percent, fileis: fileis },
-						success: function(response) {
+						success: function (response) {
 							#uid#js_snapmaker_selectfichier(-1);
 						},
-						error: function(request, status, error) {
+						error: function (request, status, error) {
 							handleAjaxError(request, status, error);
 						}
 					});
 					jeedom.cmd.execute({ id: '#refresh_id#' });
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .start').addEventListener('click', function() {
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .start').addEventListener('click', function () {
 					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .start').getAttribute('disabled') == 'true') {
 						return;
 					}
@@ -1797,7 +1816,7 @@
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .upsnap').setAttribute('disabled', true);
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '<span class="label label-warning">fichier en cours de téléchargement vers la snapmaker</span>';
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .download').addEventListener('click', function() {
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .download').addEventListener('click', function () {
 					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .download').getAttribute('disabled') == 'true') {
 						return;
 					}
@@ -1819,7 +1838,7 @@
 							link.parentNode.removeChild(link);
 						});
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .upsnap').addEventListener('click', function() {
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .upsnap').addEventListener('click', function () {
 					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .upsnap').getAttribute('disabled') == 'true') {
 						return;
 					}
@@ -1830,66 +1849,66 @@
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .upsnap').setAttribute('disabled', true);
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '<span class="label label-warning">fichier en cours d\'téléchargement vers la snapmaker}}</span>';
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').addEventListener('click', function() {
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').addEventListener('click', function () {
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '';
 				});
-				jeedom.cmd.addUpdateFunction('#returnstatus_id#', function(_options) {
+				jeedom.cmd.addUpdateFunction('#returnstatus_id#', function (_options) {
 					// separe _options.display_value en 2 string via le séparateur " : "
 					let msgreturn#uid# = _options.display_value;
 							msgreturn#uid# = msgreturn#uid#.split(" : ");
 					// si la 2eme string contient 1
 					if (msgreturn#uid#[1] == "1") {
+					jeedomUtils.showAlert({
+						message: "{{fichier non trouvé}}",
+						level: 'danger'
+					})
+				} else if (msgreturn#uid#[1] == "2") {
+					jeedomUtils.showAlert({
+						message: "{{format de fichier non reconnue}}",
+						level: 'danger'
+					})
+				} else if (msgreturn#uid#[1] == "3") {
+					jeedomUtils.showAlert({
+						message: "{{commande non reconnue}}",
+						level: 'danger'
+					})
+				} else if (msgreturn#uid#[1] == "4") {
+					jeedomUtils.showAlert({
+						message: "{{imprimante non connectée}}",
+						level: 'danger'
+					})
+				} else if (msgreturn#uid#[1] == "409") {
+					// si il y a du contenue dans la balise .eqLogic[data-eqLogic_id="#id#"] .fileselect .msg
+					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').textContent != "") {
+						document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '';
+					}
+					jeedomUtils.showAlert({
+						message: "{{erreur de communication avec la snapmaker}}",
+						level: 'danger'
+					})
+				} else if (msgreturn#uid#[1] == "200") {
+					if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').textContent != "") {
+						document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '';
 						jeedomUtils.showAlert({
-							message: "{{fichier non trouvé}}",
-							level: 'danger'
+							message: "{{fichier envoyée avec succès}}",
+							level: 'success'
 						})
-					} else if (msgreturn#uid#[1] == "2") {
-						jeedomUtils.showAlert({
-							message: "{{format de fichier non reconnue}}",
-							level: 'danger'
-						})
-					} else if (msgreturn#uid#[1] == "3") {
-						jeedomUtils.showAlert({
-							message: "{{commande non reconnue}}",
-							level: 'danger'
-						})
-					} else if (msgreturn#uid#[1] == "4") {
-						jeedomUtils.showAlert({
-							message: "{{imprimante non connectée}}",
-							level: 'danger'
-						})
-					} else if (msgreturn#uid#[1] == "409") {
-						// si il y a du contenue dans la balise .eqLogic[data-eqLogic_id="#id#"] .fileselect .msg
-						if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').textContent != "") {
-							document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '';
-						}
-						jeedomUtils.showAlert({
-							message: "{{erreur de communication avec la snapmaker}}",
-							level: 'danger'
-						})
-					} else if (msgreturn#uid#[1] == "200") {
-						if (document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').textContent != "") {
-							document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .fileselect .msg').innerHTML = '';
-							jeedomUtils.showAlert({
-								message: "{{fichier envoyée avec succès}}",
-								level: 'success'
-							})
-						} else {
-							jeedomUtils.showAlert({
-								message: "{{commande :}} " + msgreturn#uid#[0] + " {{envoyée avec succès}}",
-								level: 'success'
-							})
-						}
 					} else {
 						jeedomUtils.showAlert({
-							message: "{{retour de commande inconnue : }}" + _options.display_value,
-							level: 'warning'
+							message: "{{commande :}} " + msgreturn#uid#[0] + " {{envoyée avec succès}}",
+							level: 'success'
 						})
 					}
+				} else {
+					jeedomUtils.showAlert({
+						message: "{{retour de commande inconnue : }}" + _options.display_value,
+						level: 'warning'
+					})
+				}
 				});
 
 
-				document.getElementById('bt_uploadgcode').addEventListener('change', function(event) {
+				document.getElementById('bt_uploadgcode').addEventListener('change', function (event) {
 					const files = event.target.files;
 					if (files.length === 0) {
 						return;
@@ -2041,7 +2060,7 @@
 						<a class="btn btn-xs execute">{{envoyer}}</a>
 					</div>
 					<script>
-						document.querySelector('.cmd[data-cmd_id="#execcomande_id#"] .execute').addEventListener('click', function() {
+						document.querySelector('.cmd[data-cmd_id="#execcomande_id#"] .execute').addEventListener('click', function () {
 							jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: document.querySelector('.cmd[data-cmd_id="#execcomande_id#"] .message').value } });
 							// vide le champ de saisie du message
 							document.querySelector('.cmd[data-cmd_id="#execcomande_id#"] .message').value = '';
@@ -2111,61 +2130,61 @@
 					</script>
 				</div>
 				<script>
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .home').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .home').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G28" } }); // home
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .left').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .left').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " X-" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .right').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .right').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " X+" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
 
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .ymax').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .ymax').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " Y+" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .ymin').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .ymin').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " Y-" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
 
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .up').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .up').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " Z+" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .down').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .down').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " Z-" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
 
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .inserte1').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .inserte1').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "T0" } }); // selectionne l'extrudeur 1
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " E+" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .inserte2').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .inserte2').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "T1" } }); // selectionne l'extrudeur 2
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " E+" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .retracte1').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .retracte1').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "T0" } }); // selectionne l'extrudeur 1
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " E-" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .retracte2').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .retracte2').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "T1" } }); // selectionne l'extrudeur 2
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 T1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " E-" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .axe_horaire').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .axe_horaire').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " B+" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
-					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .axe_antihoraire').addEventListener('click', function() {
+					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .axe_antihoraire').addEventListener('click', function () {
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G91" } }); // mode relatif
 						jeedom.cmd.execute({ id: '#execcomande_id#', value: { message: "G1 F" + document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .sliderspeedValue').value + " B-" + document.querySelector('input[name=Radiosdistance#id#]:checked').value } }); // deplacement
 					})
@@ -2191,22 +2210,22 @@
 				</td>
 			</tr>
 			<script>
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .changecmdmenu').addEventListener('click', function() { // menu
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .changecmdmenu').addEventListener('click', function () { // menu
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_menu').style.display = 'block';
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_fichier').style.display = 'none';
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_axes').style.display = 'none';
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .changecmdfichier').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .changecmdfichier').addEventListener('click', function () { // fichier
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_menu').style.display = 'none';
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_fichier').style.display = 'block';
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_axes').style.display = 'none';
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .changecmdaxes').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .changecmdaxes').addEventListener('click', function () { // fichier
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_menu').style.display = 'none';
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_fichier').style.display = 'none';
 					document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .Pan_axes').style.display = 'block';
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-menu .titre').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-menu .titre').addEventListener('click', function () { // fichier
 					let _element = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-menu .contenue');
 					if (_element.style.display === 'none') {
 						_element.style.display = 'inline';
@@ -2214,7 +2233,7 @@
 						_element.style.display = 'none';
 					}
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-module .titre').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-module .titre').addEventListener('click', function () { // fichier
 					let _element = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-module .contenue');
 					if (_element.style.display === 'none') {
 						_element.style.display = 'inline';
@@ -2222,7 +2241,7 @@
 						_element.style.display = 'none';
 					}
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-outil .titre').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-outil .titre').addEventListener('click', function () { // fichier
 					let _element = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-outil .contenue');
 					if (_element.style.display === 'none') {
 						_element.style.display = 'inline';
@@ -2230,7 +2249,7 @@
 						_element.style.display = 'none';
 					}
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-caisson .titre').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-caisson .titre').addEventListener('click', function () { // fichier
 					let _element = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-caisson .contenue');
 					if (_element.style.display === 'none') {
 						_element.style.display = 'inline';
@@ -2238,7 +2257,7 @@
 						_element.style.display = 'none';
 					}
 				});
-				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-alim .titre').addEventListener('click', function() { // fichier
+				document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-alim .titre').addEventListener('click', function () { // fichier
 					let _element = document.querySelector('.eqLogic[data-eqLogic_id="#id#"] .menu-alim .contenue');
 					if (_element.style.display === 'none') {
 						_element.style.display = 'inline';

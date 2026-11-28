@@ -1,20 +1,13 @@
 {
-  "pre-install": {
-  },
   "apt": {
-    "iputils-ping" : {"reinstall" : true}
+    "iputils-ping" : {"reinstall" : true},
+    "python3-requests" : {},
+    "python3-pyudev" : {},
+    "python3-serial" : {}
   },
   "pip3": {
     "pyserial" : {"reinstall" : true},
     "requests" : {"reinstall" : true},
     "pyudev" : {"reinstall" : true}
-  },
-  "npm": {
-  },
-  "yarn": {
-  },
-  "plugin": {
-  },
-  "post-install": {
   }
 }

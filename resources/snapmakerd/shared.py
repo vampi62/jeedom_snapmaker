@@ -26,3 +26,4 @@ pidfile = '/tmp/snapmakerd.pid'
 socket_host = 'localhost'
 log_level = "error"
 printerconnected = False
+typemachine = 'A200-300'

@@ -18,7 +18,8 @@
 /* * ***************************Includes********************************* */
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
-class snapmaker extends eqLogic {
+class snapmaker extends eqLogic
+{
   /*     * *************************Attributs****************************** */
 
   /*
@@ -38,7 +39,8 @@ class snapmaker extends eqLogic {
   /*
   * Fonction exécutée automatiquement toutes les minutes par Jeedom
   */
-  public static function cron() {
+  public static function cron()
+  {
     foreach (self::byType('snapmaker', true) as $snapmaker) { //parcours tous les équipements actifs du plugin
       if ($snapmaker->getCmd(null, 'autoconnect')->execCmd() == "1") {
         if ($snapmaker->getCmd(null, 'statusconnect')->execCmd() == "0") {
@@ -52,7 +54,7 @@ class snapmaker extends eqLogic {
         if ($snapmaker->getCmd(null, 'statusconnect')->execCmd() == "1") {
           if ($snapmaker->getCmd(null, 'printStatus')->execCmd() == "IDLE") {
             $snapmaker->getCmd(null, 'disconnect')->execCmd();
-            $cmdalimoff = cmd::byId(str_replace("#","",$snapmaker->getConfiguration('offalim','')));
+            $cmdalimoff = cmd::byId(str_replace("#", "", $snapmaker->getConfiguration('offalim', '')));
             if (is_object($cmdalimoff)) {
               sleep(5);
               $cmdalimoff->execCmd();
@@ -107,7 +109,8 @@ class snapmaker extends eqLogic {
   /*     * *********************Méthodes d'instance************************* */
 
   // Fonction exécutée automatiquement avant la création de l'équipement
-  private function check_port_dispo($portToCheck) {
+  private function check_port_dispo($portToCheck)
+  {
     $command = "sudo netstat -tuln | grep 'LISTEN' | awk '{print $4}' | cut -d ':' -f 2"; // Commande pour lister les ports en écoute
     $output = [];
     $returnVar = 0;
@@ -119,7 +122,8 @@ class snapmaker extends eqLogic {
       return [];
     }
   }
-  public function preInsert() {
+  public function preInsert()
+  {
     $this->setConfiguration('cycle', '0.3');
     $defaut_port_socket = 12100;
     $list_port_used = $this->check_port_dispo($defaut_port_socket + $i);
@@ -133,100 +137,103 @@ class snapmaker extends eqLogic {
   }
 
   // Fonction exécutée automatiquement après la création de l'équipement
-  public function postInsert() {
-    if ($this->getConfiguration('socketport','') != '') {
+  public function postInsert()
+  {
+    if ($this->getConfiguration('socketport', '') != '') {
       self::deamon_start_instance($this);
     }
   }
 
   // Fonction exécutée automatiquement avant la mise à jour de l'équipement
-  public function preUpdate() {
-    if (!is_object(cmd::byId(str_replace("#","",$this->getConfiguration('statusalim',''))))) {
+  public function preUpdate()
+  {
+    if (!is_object(cmd::byId(str_replace("#", "", $this->getConfiguration('statusalim', ''))))) {
       $this->setConfiguration('statusalim', '');
     }
-    if (!is_object(cmd::byId(str_replace("#","",$this->getConfiguration('onalim',''))))) {
+    if (!is_object(cmd::byId(str_replace("#", "", $this->getConfiguration('onalim', ''))))) {
       $this->setConfiguration('onalim', '');
     }
-    if (!is_object(cmd::byId(str_replace("#","",$this->getConfiguration('offalim',''))))) {
+    if (!is_object(cmd::byId(str_replace("#", "", $this->getConfiguration('offalim', ''))))) {
       $this->setConfiguration('offalim', '');
     }
   }
 
   // Fonction exécutée automatiquement après la mise à jour de l'équipement
-  public function postUpdate() {
-    $this->sendmessage("updateip", $this->getConfiguration("adresseip", "none"));
+  public function postUpdate()
+  {
+    $this->sendMessage("updateip", $this->getConfiguration("adresseip", "none"));
   }
 
   // Fonction exécutée automatiquement avant la sauvegarde (création ou mise à jour) de l'équipement
-  public function preSave() {
-  }
+  public function preSave() {}
 
   // Fonction exécutée automatiquement après la sauvegarde (création ou mise à jour) de l'équipement
-  public function postSave() {
-    $this->create_element('refresh','Rafraichir','action','other');
-    $this->create_element('pause'  ,'pause'     ,'action','other');
-    $this->create_element('start'  ,'start'     ,'action','message');
-    $this->create_element('stop'   ,'stop'      ,'action','other');
-    $this->create_element('resume' ,'resume'    ,'action','other');
+  public function postSave()
+  {
+    $this->create_element('refresh', 'Rafraichir', 'action', 'other');
+    $this->create_element('pause', 'pause', 'action', 'other');
+    $this->create_element('start', 'start', 'action', 'message');
+    $this->create_element('stop', 'stop', 'action', 'other');
+    $this->create_element('resume', 'resume', 'action', 'other');
 
-    $this->create_element('connect'   ,'connect'   ,'action','other');
-    $this->create_element('disconnect','disconnect','action','other');
+    $this->create_element('connect', 'connect', 'action', 'other');
+    $this->create_element('disconnect', 'disconnect', 'action', 'other');
 
-    $this->create_element('setautoconnect'  ,'setautoconnect'  ,'action','other');
-    $this->create_element('unsetautoconnect','unsetautoconnect','action','other');
+    $this->create_element('setautoconnect', 'setautoconnect', 'action', 'other');
+    $this->create_element('unsetautoconnect', 'unsetautoconnect', 'action', 'other');
 
-    $this->create_element('setautoshutdown'  ,'setautoshutdown'  ,'action','other');
-    $this->create_element('unsetautoshutdown','unsetautoshutdown','action','other');
+    $this->create_element('setautoshutdown', 'setautoshutdown', 'action', 'other');
+    $this->create_element('unsetautoshutdown', 'unsetautoshutdown', 'action', 'other');
 
-    $this->create_element('execcomande','execcomande','action','message');
-    $this->create_element('sendfile'   ,'sendfile'   ,'action','message');
+    $this->create_element('execcomande', 'execcomande', 'action', 'message');
+    $this->create_element('sendfile', 'sendfile', 'action', 'message');
 
-    $this->create_element('reload','reload','action','other');
-    $this->create_element('unload','unload','action','other');
+    $this->create_element('reload', 'reload', 'action', 'other');
+    $this->create_element('unload', 'unload', 'action', 'other');
 
-    $this->create_element('setpauseifopen'  ,'setpauseifopen'  ,'action','other');
-    $this->create_element('unsetpauseifopen','unsetpauseifopen','action','other');
-    
-    $this->create_element('settempnozzle','settempnozzle','action','message');
-    $this->create_element('settempbed'   ,'settempbed'   ,'action','message');
-    $this->create_element('setspeed'     ,'setspeed'     ,'action','message');
-    $this->create_element('setzoffset'   ,'setzoffset'   ,'action','message');
-    $this->create_element('settempnozzle1','settempnozzle1','action','message');
-    $this->create_element('settempnozzle2','settempnozzle2','action','message');
-    $this->create_element('setlight'     ,'setlight'     ,'action','other');
-    $this->create_element('setfan'       ,'setfan'       ,'action','other');
-    $this->create_element('unsetlight'   ,'unsetlight'   ,'action','other');
-    $this->create_element('unsetfan'     ,'unsetfan'     ,'action','other');
-    $this->create_element('saveworkSpeed','saveworkSpeed','info'  ,'string');
-    $this->create_element('returnstatus' ,'returnstatus' ,'info'  ,'string');
-    
-    $this->create_element('autoconnect'               ,'autoconnect'               ,'info','string');
-    $this->create_element('autoshutdown'              ,'autoshutdown'              ,'info','string');
-    $this->create_element('filelist'                  ,'filelist'                  ,'info','string');
-    $this->create_element('statusconnect'             ,'statusconnect'             ,'info','string');
-    $this->create_element('homed'                     ,'homed'                     ,'info','string');
-    $this->create_element('toolHead'                  ,'toolHead'                  ,'info','string');
-    $this->create_element('headType'                  ,'headType'                  ,'info','string');
-    $this->create_element('hasEnclosure'              ,'hasEnclosure'              ,'info','string');
-    $this->create_element('laserCamera'               ,'laserCamera'               ,'info','string');
-    $this->create_element('laserPower'                ,'laserPower'                ,'info','string');
-    $this->create_element('laserFocalLength'          ,'laserFocalLength'          ,'info','string');
-    $this->create_element('laser10WErrorState'        ,'laser10WErrorState'        ,'info','string');
-    $this->create_element('nozzleTemperature1'        ,'nozzleTemperature1'        ,'info','string');
-    $this->create_element('nozzleTargetTemperature1'  ,'nozzleTargetTemperature1'  ,'info','string');
-    $this->create_element('nozzleTemperature2'        ,'nozzleTemperature2'        ,'info','string');
-    $this->create_element('nozzleTargetTemperature2'  ,'nozzleTargetTemperature2'  ,'info','string');
-    $this->create_element('nozzleTemperature'         ,'nozzleTemperature'         ,'info','string');
-    $this->create_element('nozzleTargetTemperature'   ,'nozzleTargetTemperature'   ,'info','string');
-    $this->create_element('heatedBedTemperature'      ,'heatedBedTemperature'      ,'info','string');
-    $this->create_element('heatedBedTargetTemperature','heatedBedTargetTemperature','info','string');
-    $this->create_element('isFilamentOut'             ,'isFilamentOut'             ,'info','string');
-    $this->create_element('printStatus'               ,'printStatus'               ,'info','string');
-    $this->create_element('fileName'                  ,'fileName'                  ,'info','string');
-    $this->create_element('totalLines'                ,'totalLines'                ,'info','string');
-    $this->create_element('estimatedTime'             ,'estimatedTime'             ,'info','string');
-    $this->create_element('currentLine'               ,'currentLine'               ,'info','string');
-    $this->create_element('progress'                  ,'progress'                  ,'info','string');
+    $this->create_element('setpauseifopen', 'setpauseifopen', 'action', 'other');
+    $this->create_element('unsetpauseifopen', 'unsetpauseifopen', 'action', 'other');
+
+    $this->create_element('settempnozzle', 'settempnozzle', 'action', 'message');
+    $this->create_element('settempbed', 'settempbed', 'action', 'message');
+    $this->create_element('setspeed', 'setspeed', 'action', 'message');
+    $this->create_element('setzoffset', 'setzoffset', 'action', 'message');
+    $this->create_element('settempnozzle1', 'settempnozzle1', 'action', 'message');
+    $this->create_element('settempnozzle2', 'settempnozzle2', 'action', 'message');
+    $this->create_element('setlight', 'setlight', 'action', 'other');
+    $this->create_element('setfan', 'setfan', 'action', 'other');
+    $this->create_element('unsetlight', 'unsetlight', 'action', 'other');
+    $this->create_element('unsetfan', 'unsetfan', 'action', 'other');
+    $this->create_element('saveworkSpeed', 'saveworkSpeed', 'info', 'string');
+    $this->create_element('returnstatus', 'returnstatus', 'info', 'string');
+
+    $this->create_element('autoconnect', 'autoconnect', 'info', 'string');
+    $this->create_element('autoshutdown', 'autoshutdown', 'info', 'string');
+    $this->create_element('filelist', 'filelist', 'info', 'string');
+    $this->create_element('statusconnect', 'statusconnect', 'info', 'string');
+    $this->create_element('homed', 'homed', 'info', 'string');
+    $this->create_element('toolHead', 'toolHead', 'info', 'string');
+    $this->create_element('headType', 'headType', 'info', 'string');
+    $this->create_element('hasEnclosure', 'hasEnclosure', 'info', 'string');
+    $this->create_element('laserCamera', 'laserCamera', 'info', 'string');
+    $this->create_element('laserPower', 'laserPower', 'info', 'string');
+    $this->create_element('laserFocalLength', 'laserFocalLength', 'info', 'string');
+    $this->create_element('laser10WErrorState', 'laser10WErrorState', 'info', 'string');
+    $this->create_element('nozzleTemperature1', 'nozzleTemperature1', 'info', 'string');
+    $this->create_element('nozzleTargetTemperature1', 'nozzleTargetTemperature1', 'info', 'string');
+    $this->create_element('nozzleTemperature2', 'nozzleTemperature2', 'info', 'string');
+    $this->create_element('nozzleTargetTemperature2', 'nozzleTargetTemperature2', 'info', 'string');
+    $this->create_element('nozzleTemperature', 'nozzleTemperature', 'info', 'string');
+    $this->create_element('nozzleTargetTemperature', 'nozzleTargetTemperature', 'info', 'string');
+    $this->create_element('heatedBedTemperature', 'heatedBedTemperature', 'info', 'string');
+    $this->create_element('heatedBedTargetTemperature', 'heatedBedTargetTemperature', 'info', 'string');
+    $this->create_element('isFilamentOut', 'isFilamentOut', 'info', 'string');
+    $this->create_element('printStatus', 'printStatus', 'info', 'string');
+    $this->create_element('fileName', 'fileName', 'info', 'string');
+    $this->create_element('totalLines', 'totalLines', 'info', 'string');
+    $this->create_element('estimatedTime', 'estimatedTime', 'info', 'string');
+    $this->create_element('currentLine', 'currentLine', 'info', 'string');
+    $this->create_element('progress', 'progress', 'info', 'string');
 
     //$this->set_limit_element('progress',0,100);
     $this->create_element('elapsedTime'               ,'elapsedTime'               ,'info','string');
@@ -250,13 +257,14 @@ class snapmaker extends eqLogic {
   }
 
   // Fonction exécutée automatiquement avant la suppression de l'équipement
-  public function preRemove() {
+  public function preRemove()
+  {
     $path = dirname(__FILE__) . '/../../data/' . $this->getId();
     if (file_exists($path)) {
       $objects = scandir($path);
       foreach ($objects as $object) {
         if ($object != '.' && $object != '..') {
-          unlink($path.'/'.$object);
+          unlink($path . '/' . $object);
         }
       }
       rmdir($path);
@@ -265,10 +273,10 @@ class snapmaker extends eqLogic {
   }
 
   // Fonction exécutée automatiquement après la suppression de l'équipement
-  public function postRemove() {
-  }
+  public function postRemove() {}
 
-  private function set_limit_element($cmd,$mini,$maxi){
+  private function set_limit_element($cmd, $mini, $maxi)
+  {
     $element = $this->getCmd(null, $cmd);
     if (is_object($element)) {
       if (($element->getConfiguration('maxValue', "") != $maxi) || ($element->getConfiguration('minValue', "") != $mini)) {
@@ -278,7 +286,8 @@ class snapmaker extends eqLogic {
       }
     }
   }
-  private function create_element($newcmd,$newname,$newtype,$newsubtype,$newunit = "",$newtemplate = 'default'){
+  private function create_element($newcmd, $newname, $newtype, $newsubtype, $newunit = "", $newtemplate = 'default')
+  {
     $newelement = $this->getCmd(null, $newcmd);
     if (!is_object($newelement)) {
       $newelement = new snapmakerCmd();
@@ -297,6 +306,13 @@ class snapmaker extends eqLogic {
       $newelement->setUnite($newunit);
     }
     $newelement->save();
+  }
+
+  public function getImage() {
+    if ($this->getConfiguration('typemachine', 'A200-300') === 'U1(clipper)') {
+      return 'snapmaker_u1_icon.png';
+    }
+    return 'snapmaker_icon.png';
   }
   /*
   * Permet de crypter/décrypter automatiquement des champs de configuration des équipements
@@ -330,7 +346,8 @@ class snapmaker extends eqLogic {
     // no return value
   }
   */
-  public function sendmessage($cmdsend,$valuesend) {
+  public function sendMessage($cmdsend, $valuesend)
+  {
     $value = json_encode(array('apikey' => jeedom::getApiKey('snapmaker'), 'cmd' => $cmdsend, 'value' => $valuesend));
     log::add('snapmaker', 'debug', 'Envoi : ' . $value);
     $deamon_info = self::deamon_info();
@@ -344,7 +361,8 @@ class snapmaker extends eqLogic {
   }
 
 
-  public static function deamon_info() {
+  public static function deamon_info()
+  {
     $return = array();
     $return['log'] = 'snapmaker';
     $return['state'] = 'ok';
@@ -363,7 +381,8 @@ class snapmaker extends eqLogic {
     return $return;
   }
 
-  public static function deamon_info_instance($_instance) {
+  public static function deamon_info_instance($_instance)
+  {
     $return = array();
     $return['log'] = 'snapmaker';
     $return['state'] = 'nok';
@@ -385,7 +404,8 @@ class snapmaker extends eqLogic {
     return $return;
   }
 
-  public static function deamon_start($_auto = false) {
+  public static function deamon_start($_auto = false)
+  {
     $elements = self::byType('snapmaker', true);
     for ($i = 0; $i < count($elements); $i++) {
       if ($_auto) {
@@ -399,7 +419,8 @@ class snapmaker extends eqLogic {
     return true;
   }
 
-  public static function deamon_start_instance($_instance) {
+  public static function deamon_start_instance($_instance)
+  {
     $id_objet = $_instance->getId();
     self::deamon_stop_instance($_instance);
     $deamon_info = self::deamon_info_instance($_instance);
@@ -411,6 +432,7 @@ class snapmaker extends eqLogic {
     $cmd .= ' --device ' . $id_objet;
     $cmd .= ' --printer ' . $_instance->getConfiguration("adresseip", "none");
     $cmd .= ' --token ' . $_instance->getConfiguration("tokenapihttp", "none");
+    $cmd .= ' --typemachine ' . $_instance->getConfiguration("typemachine", "A200-300");
     $cmd .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('snapmaker'));
     $cmd .= ' --socketport ' . $_instance->getConfiguration("socketport", "12200");
     $cmd .= ' --callback ' . network::getNetworkAccess('internal', 'proto:127.0.0.1:port:comp') . '/plugins/snapmaker/core/php/snapmaker.inc.php';
@@ -423,7 +445,8 @@ class snapmaker extends eqLogic {
     return true;
   }
 
-  public static function deamon_stop() {
+  public static function deamon_stop()
+  {
     $elements = self::byType('snapmaker', true);
     for ($i = 0; $i < count($elements); $i++) {
       $infos = self::deamon_info_instance($elements[$i]);
@@ -434,7 +457,8 @@ class snapmaker extends eqLogic {
     system::kill('snapmakerd.py');
   }
 
-  public static function deamon_stop_instance($_instance) {
+  public static function deamon_stop_instance($_instance)
+  {
     $id_objet = $_instance->getId();
     $pid_file = jeedom::getTmpFolder('snapmaker') . '/deamon' . $id_objet . '.pid';
     if (file_exists($pid_file)) {
@@ -446,7 +470,8 @@ class snapmaker extends eqLogic {
   }
 
   /*     * **********************Getteur Setteur*************************** */
-  public function toHtml($_version = 'dashboard') {
+  public function toHtml($_version = 'dashboard')
+  {
     $replace = $this->preToHtml($_version);
     if (!is_array($replace)) {
       return $replace;
@@ -458,10 +483,10 @@ class snapmaker extends eqLogic {
       }
       $replace['#' . $cmd->getLogicalId() . '#'] = $cmd->execCmd();
       $replace['#' . $cmd->getLogicalId() . '_id#'] = $cmd->getId();
-      $replace['#' . $cmd->getLogicalId() . '_valueDate#']= date('d-m-Y H:i:s',strtotime($cmd->getValueDate()));
-      $replace['#' . $cmd->getLogicalId() . '_collectDate#'] =date('d-m-Y H:i:s',strtotime($cmd->getCollectDate()));
-      $replace['#' . $cmd->getLogicalId() . '_updatetime#'] =date('d-m-Y H:i:s',strtotime( $this->getConfiguration('updatetime')));
-      $replace['#lastCommunication#'] =date('d-m-Y H:i:s',strtotime($this->getStatus('lastCommunication')));
+      $replace['#' . $cmd->getLogicalId() . '_valueDate#'] = date('d-m-Y H:i:s', strtotime($cmd->getValueDate()));
+      $replace['#' . $cmd->getLogicalId() . '_collectDate#'] = date('d-m-Y H:i:s', strtotime($cmd->getCollectDate()));
+      $replace['#' . $cmd->getLogicalId() . '_updatetime#'] = date('d-m-Y H:i:s', strtotime($this->getConfiguration('updatetime')));
+      $replace['#lastCommunication#'] = date('d-m-Y H:i:s', strtotime($this->getStatus('lastCommunication')));
       $replace['#numberTryWithoutSuccess#'] = $this->getStatus('numberTryWithoutSuccess', 0);
       if ($cmd->getIsHistorized() == 1) {
         $replace['#' . $cmd->getLogicalId() . '_history#'] = 'history cursor';
@@ -505,42 +530,44 @@ class snapmaker extends eqLogic {
         $replace['#' . $key . '#'] = $value;
       }
     }
-    $cmd = cmd::byId(str_replace("#","",$this->getConfiguration('onalim')));
+    $cmd = cmd::byId(str_replace("#", "", $this->getConfiguration('onalim')));
     if (is_object($cmd)) {
       $replace['#onalim_id#'] = $cmd->getId();
     } else {
       $replace['#onalim_id#'] = "-1";
     }
-    $cmd = cmd::byId(str_replace("#","",$this->getConfiguration('offalim')));
+    $cmd = cmd::byId(str_replace("#", "", $this->getConfiguration('offalim')));
     if (is_object($cmd)) {
       $replace['#offalim_id#'] = $cmd->getId();
     } else {
       $replace['#offalim_id#'] = "-1";
     }
-    $cmd = cmd::byId(str_replace("#","",$this->getConfiguration('statusalim')));
+    $cmd = cmd::byId(str_replace("#", "", $this->getConfiguration('statusalim')));
     if (is_object($cmd)) {
       $replace['#aliminfo#'] = $cmd->execCmd();
       $replace['#aliminfo_id#'] = $cmd->getId();
-      $replace['#aliminfo_valueDate#'] = date('d-m-Y H:i:s',strtotime($cmd->getValueDate()));
-      $replace['#aliminfo_collectDate#'] = date('d-m-Y H:i:s',strtotime($cmd->getCollectDate()));
-      $replace['#aliminfo_updatetime#'] = date('d-m-Y H:i:s',strtotime( $this->getConfiguration('updatetime')));
+      $replace['#aliminfo_valueDate#'] = date('d-m-Y H:i:s', strtotime($cmd->getValueDate()));
+      $replace['#aliminfo_collectDate#'] = date('d-m-Y H:i:s', strtotime($cmd->getCollectDate()));
+      $replace['#aliminfo_updatetime#'] = date('d-m-Y H:i:s', strtotime($this->getConfiguration('updatetime')));
     } else {
       $replace['#aliminfo#'] = "-1";
       $replace['#aliminfo_id#'] = "-1";
-      $replace['#aliminfo_valueDate#'] = date('d-m-Y H:i:s',strtotime($this->getConfiguration('updatetime')));
-      $replace['#aliminfo_collectDate#'] = date('d-m-Y H:i:s',strtotime($this->getConfiguration('updatetime')));
-      $replace['#aliminfo_updatetime#'] = date('d-m-Y H:i:s',strtotime($this->getConfiguration('updatetime')));
+      $replace['#aliminfo_valueDate#'] = date('d-m-Y H:i:s', strtotime($this->getConfiguration('updatetime')));
+      $replace['#aliminfo_collectDate#'] = date('d-m-Y H:i:s', strtotime($this->getConfiguration('updatetime')));
+      $replace['#aliminfo_updatetime#'] = date('d-m-Y H:i:s', strtotime($this->getConfiguration('updatetime')));
     }
-    $replace['#heightfilelist#'] = strval(intval($replace['#height#'])-300);
+    $replace['#typemachine#'] = $this->getConfiguration('typemachine', 'A200-300');
+    $replace['#heightfilelist#'] = strval(intval($replace['#height#']) - 300);
     $replace['#widthfilelist#'] = strval(intval($replace['#width#']));
-    $replace['#heightmenu#'] = strval(intval($replace['#height#'])-50);
+    $replace['#heightmenu#'] = strval(intval($replace['#height#']) - 50);
     $replace['#widthmenu#'] = strval(intval($replace['#width#']));
     $widgetType = getTemplate('core', $version, 'box', __CLASS__);
-		return $this->postToHtml($_version, translate::exec(template_replace($replace, $widgetType), 'plugins/snapmaker/core/template/' . $version . '/box.html'));
+    return $this->postToHtml($_version, translate::exec(template_replace($replace, $widgetType), 'plugins/snapmaker/core/template/' . $version . '/box.html'));
   }
 }
 
-class snapmakerCmd extends cmd {
+class snapmakerCmd extends cmd
+{
   /*     * *************************Attributs****************************** */
 
   /*
@@ -560,11 +587,13 @@ class snapmakerCmd extends cmd {
   */
 
   // Exécution d'une commande
-  public function execute($_options = array()) {
+  public function execute($_options = array())
+  {
     $eqlogic = $this->getEqLogic(); //récupère l'éqlogic de la commande $this
     switch ($this->getLogicalId()) { //vérifie le logicalid de la commande
       case 'refresh':
-        function convert($size) {
+        function convert($size)
+        {
           $unit = array('o', 'Ko', 'Mo', 'Go', 'To', 'Po');
           return @round($size / pow(1024, ($i = floor(log($size, 1024)))), 2) . ' ' . $unit[$i];
         }
@@ -591,7 +620,6 @@ class snapmakerCmd extends cmd {
               $segments = explode(":", $line);
               $file_total_lines = $segments[1]; // nombre de ligne du fichier
               $file_total_lines = str_replace(array("\r", ' ', "" . PHP_EOL), '', $file_total_lines);
-
             }
             if (strpos($line, ';estimated_time(s):') !== false) {
               $segments = explode(":", $line);
@@ -630,39 +658,40 @@ class snapmakerCmd extends cmd {
             //'thumbnail' => $thumbnail,
             //'thumbnail' => "",
             'tool' => $tool_head,
-            'rotate' => $is_rotate);
+            'rotate' => $is_rotate
+          );
         }
         // en json texte et retire les <"> pour les remplacer par des <'>
         log::add('snapmaker', 'debug', 'filelist : ' . json_encode($filelist));
         $eqlogic->checkAndUpdateCmd('filelist', str_replace('"', "'!!", json_encode($filelist)));
-      break;
+        break;
       case 'connect':
-        $eqlogic->sendmessage('connect',1);
-      break;
+        $eqlogic->sendMessage('connect', 1);
+        break;
       case 'disconnect':
-        $eqlogic->sendmessage('disconnect',1);
-      break;
+        $eqlogic->sendMessage('disconnect', 1);
+        break;
       case 'settempnozzle':
-        $eqlogic->sendmessage('settempnozzle',$_options['message']);
-      break;
+        $eqlogic->sendMessage('settempnozzle', $_options['message']);
+        break;
       case 'settempnozzle1':
-        $eqlogic->sendmessage('execcomande', "M104 T0 S" . $_options['message']);
-      break;
+        $eqlogic->sendMessage('execcomande', "M104 T0 S" . $_options['message']);
+        break;
       case 'settempnozzle2':
-        $eqlogic->sendmessage('execcomande',"M104 T1 S" . $_options['message']);
-      break;
+        $eqlogic->sendMessage('execcomande', "M104 T1 S" . $_options['message']);
+        break;
       case 'settempbed':
-        $eqlogic->sendmessage('settempbed',$_options['message']);
-      break;
+        $eqlogic->sendMessage('settempbed', $_options['message']);
+        break;
       case 'setspeed':
-        $eqlogic->sendmessage('setspeed',$_options['message']);
+        $eqlogic->sendMessage('setspeed', $_options['message']);
         $eqlogic->checkAndUpdateCmd('saveworkSpeed', $_options['message']);
-      break;
+        break;
       case 'pause':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() == "RUNNING") {
-          $eqlogic->sendmessage('pause',1);
+          $eqlogic->sendMessage('pause', 1);
         }
-      break;
+        break;
       case 'start':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() == "IDLE") {
           if (!isset($_options['message']) || empty($_options['message'])) {
@@ -670,10 +699,10 @@ class snapmakerCmd extends cmd {
           }
           $filename = dirname(__FILE__) . '/../../data/' . $eqlogic->getId() . '/' . str_replace('/', '_', $_options['message']);
           if (file_exists($filename)) {
-            $eqlogic->sendmessage('startprintfile',$filename);
+            $eqlogic->sendMessage('startprintfile', $filename);
           }
         }
-      break;
+        break;
       case 'sendfile':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() == "IDLE") {
           if (!isset($_options['message']) || empty($_options['message'])) {
@@ -681,68 +710,68 @@ class snapmakerCmd extends cmd {
           }
           $filename = dirname(__FILE__) . '/../../data/' . $eqlogic->getId() . '/' . str_replace('/', '_', $_options['message']);
           if (file_exists($filename)) {
-            $eqlogic->sendmessage('sendfile',$filename);
+            $eqlogic->sendMessage('sendfile', $filename);
           }
         }
-      break;
+        break;
       case 'stop':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() != "IDLE") {
-          $eqlogic->sendmessage('stop',1);
+          $eqlogic->sendMessage('stop', 1);
         }
-      break;
+        break;
       case 'resume':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() == "PAUSED") {
-          $eqlogic->sendmessage('resume',1);
+          $eqlogic->sendMessage('resume', 1);
         }
-      break;
+        break;
       case 'reload':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() != "RUNNING") {
-          $eqlogic->sendmessage('reload',1);
+          $eqlogic->sendMessage('reload', 1);
         }
-      break;
+        break;
       case 'unload':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() != "RUNNING") {
-          $eqlogic->sendmessage('unload',1);
+          $eqlogic->sendMessage('unload', 1);
         }
-      break;
+        break;
       case 'setpauseifopen':
-        $eqlogic->sendmessage('setpauseifopen',1);
-      break;
+        $eqlogic->sendMessage('setpauseifopen', 1);
+        break;
       case 'unsetpauseifopen':
-        $eqlogic->sendmessage('unsetpauseifopen',1);
-      break;
+        $eqlogic->sendMessage('unsetpauseifopen', 1);
+        break;
       case 'setzoffset':
-        $eqlogic->sendmessage('setzoffset',$_options['message']);
-      break;
+        $eqlogic->sendMessage('setzoffset', $_options['message']);
+        break;
       case 'setlight':
-        $eqlogic->sendmessage('setlight',100);
-      break;
+        $eqlogic->sendMessage('setlight', 100);
+        break;
       case 'setfan':
-        $eqlogic->sendmessage('setfan',1);
-      break;
+        $eqlogic->sendMessage('setfan', 1);
+        break;
       case 'unsetlight':
-        $eqlogic->sendmessage('setlight',0);
-      break;
+        $eqlogic->sendMessage('setlight', 0);
+        break;
       case 'unsetfan':
-        $eqlogic->sendmessage('setfan',0);
-      break;
+        $eqlogic->sendMessage('setfan', 0);
+        break;
       case 'setautoconnect':
         $eqlogic->checkAndUpdateCmd('autoconnect', "1");
-      break;
+        break;
       case 'unsetautoconnect':
         $eqlogic->checkAndUpdateCmd('autoconnect', "0");
-      break;
+        break;
       case 'setautoshutdown':
         $eqlogic->checkAndUpdateCmd('autoshutdown', "1");
-      break;
+        break;
       case 'unsetautoshutdown':
         $eqlogic->checkAndUpdateCmd('autoshutdown', "0");
-      break;
+        break;
       case 'execcomande':
         if ($eqlogic->getCmd(null, "printStatus")->execCmd() == "IDLE") {
-          $eqlogic->sendmessage('execcomande', $_options['message']);
+          $eqlogic->sendMessage('execcomande', $_options['message']);
         }
-      break;
+        break;
     }
   }
   /*     * **********************Getteur Setteur*************************** */
