@@ -70,7 +70,6 @@
         "démarrer": "começar",
         "désactiver": "desativar",
         "désactiver auto-reconnexion": "desativar o início de sessão automático",
-        "désactiver l arret automatique": "desativar a paragem automática",
         "envoyer": "enviar",
         "envoyée avec succès": "enviado com sucesso",
         "erreur de communication avec la snapmaker": "erro de comunicação com snapmaker",
@@ -136,6 +135,7 @@
         "0.3 a 1": "0.3 a 1",
         "12100 ne pas utiliser le même pour pour plusieurs machines": "12100 não utilizar o mesmo dispositivo para várias máquinas",
         "401 - Accès non autorisé": "401 - Acesso não autorizado",
+        "A200-300 \/ U1(clipper)": "A200-300 \/ U1 (clipper)",
         "Actions": "Ações",
         "Activer": "Ativar",
         "Ajouter": "Adicionar",
@@ -163,6 +163,7 @@
         "Paramètres spécifiques": "Parâmetros específicos",
         "Rechercher": "Pesquisar",
         "Renseignez l'ip de l'imprimante snapmaker": "Introduzir o ip da impressora snapmaker",
+        "Renseignez le type de machine : A200-300 \/ U1(clipper)": "Indique o tipo de máquina: A200-300 \/ U1 (clipper)",
         "Renseignez un port libre pour le daemon": "Introduza uma porta livre para o daemon",
         "Sauvegarder": "Guardar",
         "Supprimer": "Eliminar",
@@ -179,6 +180,7 @@
         "status prise externe alimentation": "estado tomada de alimentação externa",
         "temps de pause du daemon entre chaque verification de commande": "tempo de pausa do daemon entre cada verificação de comando",
         "token": "ficha",
-        "token utiliser pour se connecter a la snapmaker": "token utilizado para ligar ao snapmaker"
+        "token utiliser pour se connecter a la snapmaker": "token utilizado para ligar ao snapmaker",
+        "type de machine": "tipo de máquina"
     }
 }
