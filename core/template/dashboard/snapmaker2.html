@@ -1,0 +1,261 @@
+<div class="eqLogic eqLogic-widget allowResize snapmaker-widget #custom_layout# #eqLogic_class# #class# #category#"
+	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
+	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
+	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-sm-panel="menu">
+	<!-- Widget Snapmaker 2.0 (série A) : modules impression 3D (1 ou 2 buses), laser, CNC, caisson -->
+	<span class="statusCmd"></span>
+	<div class="widget-name">
+		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
+		<span class="pull-right cursor" data-sm-exec="refresh" title="{{Rafraîchir la liste des fichiers}}"><i class="fas fa-sync"></i></span>
+	</div>
+	#part:core#
+	<style>
+		.snapmaker-widget:not([data-sm-tool="3dp"]):not([data-sm-tool="3dp2"]) .sm-if-3dp-any,
+		.snapmaker-widget:not([data-sm-tool="3dp"]) .sm-if-3dp,
+		.snapmaker-widget:not([data-sm-tool="3dp2"]) .sm-if-3dp2,
+		.snapmaker-widget:not([data-sm-tool="laser"]) .sm-if-laser,
+		.snapmaker-widget:not([data-sm-tool="laser"]):not([data-sm-tool="cnc"]) .sm-if-laser-cnc,
+		.snapmaker-widget:not([data-sm-enclosure="1"]) .sm-if-enclosure { display: none !important; }
+		.snapmaker-widget .sm-origin td { padding: 2px; }
+	</style>
+	<div class="sm-body">
+		<div class="sm-panel sm-panel-menu">
+			<div class="sm-section">
+				<div class="sm-section-title">{{IMPRIMANTE}} <span class="label label-default">#machine_label#</span></div>
+				<div class="sm-section-body">
+					#part:connection#
+					<div class="sm-if-connected">
+						<div class="sm-row">
+							<span class="sm-label">{{Vitesse de travail (%)}}</span>
+							<div class="sm-setpoint" data-sm-setpoint="saveworkSpeed" data-sm-action="setspeed" data-min="1" data-max="200" data-step="5"></div>
+						</div>
+						<div class="sm-row sm-if-3dp-any">
+							<span class="sm-label">{{Décalage Z (mm)}}</span>
+							<div class="sm-setpoint" data-sm-setpoint="offsetZ" data-sm-action="setzoffset" data-min="-2" data-max="2" data-step="0.05" data-decimals="2"></div>
+						</div>
+					</div>
+					#part:job#
+					<div class="sm-row sm-if-job">
+						<span class="sm-label">{{Ligne :}}</span>
+						<span class="sm-value"><span data-sm-value="currentLine"></span> / <span data-sm-value="totalLines"></span></span>
+					</div>
+				</div>
+			</div>
+
+			<div class="sm-section">
+				<div class="sm-section-title">{{MODULES}}</div>
+				<div class="sm-section-body">
+					<div class="sm-row"><span class="sm-label">{{Outil :}}</span> <span class="sm-value" data-sm-value="toolHead"></span></div>
+					<div class="sm-row"><span class="sm-label">{{Caisson :}}</span> <span class="sm-value" data-sm-value="enclosure" data-sm-format="bool"></span></div>
+					<div class="sm-row"><span class="sm-label">{{Module rotatif :}}</span> <span class="sm-value" data-sm-value="rotaryModule" data-sm-format="bool"></span></div>
+					<div class="sm-row"><span class="sm-label">{{Bouton d'arrêt d'urgence :}}</span> <span class="sm-value" data-sm-value="emergencyStopButton" data-sm-format="bool"></span></div>
+					<div class="sm-row"><span class="sm-label">{{Purificateur d'air :}}</span> <span class="sm-value" data-sm-value="airPurifier" data-sm-format="bool"></span></div>
+				</div>
+			</div>
+
+			<div class="sm-section sm-if-connected">
+				<div class="sm-section-title">{{OUTIL}}</div>
+				<div class="sm-section-body">
+					<div class="sm-if-3dp-any">
+						<div class="sm-row">
+							<span class="sm-label">{{Plateau :}}</span>
+							<span class="sm-value"><span data-sm-value="heatedBedTemperature" data-sm-format="temp"></span> / <span data-sm-value="heatedBedTargetTemperature" data-sm-format="temp"></span> °C</span>
+							<div class="sm-setpoint" data-sm-setpoint="heatedBedTargetTemperature" data-sm-action="settempbed" data-min="0" data-max="100" data-step="5"></div>
+						</div>
+						<div class="sm-row sm-if-3dp">
+							<span class="sm-label">{{Buse :}}</span>
+							<span class="sm-value"><span data-sm-value="nozzleTemperature" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature" data-sm-format="temp"></span> °C</span>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature" data-sm-action="settempnozzle" data-min="0" data-max="300" data-step="5"></div>
+						</div>
+						<div class="sm-row sm-if-3dp2">
+							<span class="sm-label">{{Buse 1 :}}</span>
+							<span class="sm-value"><span data-sm-value="nozzleTemperature1" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature1" data-sm-format="temp"></span> °C</span>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature1" data-sm-action="settempnozzle1" data-min="0" data-max="300" data-step="5"></div>
+						</div>
+						<div class="sm-row sm-if-3dp2">
+							<span class="sm-label">{{Buse 2 :}}</span>
+							<span class="sm-value"><span data-sm-value="nozzleTemperature2" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature2" data-sm-format="temp"></span> °C</span>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature2" data-sm-action="settempnozzle2" data-min="0" data-max="300" data-step="5"></div>
+						</div>
+						<div class="sm-row">
+							<span class="sm-label">{{Filament absent :}}</span>
+							<span class="sm-value" data-sm-value="isFilamentOut" data-sm-format="bool"></span>
+						</div>
+						<div class="sm-row sm-if-3dp sm-if-not-running">
+							<a class="btn btn-xs btn-default" data-sm-exec="reload">{{Charger le filament}}</a>
+							<a class="btn btn-xs btn-default" data-sm-exec="unload">{{Décharger le filament}}</a>
+						</div>
+					</div>
+					<div class="sm-if-laser">
+						<div class="sm-row"><span class="sm-label">{{Caméra du laser :}}</span> <span class="sm-value" data-sm-value="laserCamera" data-sm-format="bool"></span></div>
+						<div class="sm-row"><span class="sm-label">{{Puissance du laser :}}</span> <span class="sm-value" data-sm-value="laserPower"></span></div>
+						<div class="sm-row"><span class="sm-label">{{Longueur focale :}}</span> <span class="sm-value" data-sm-value="laserFocalLength"></span></div>
+						<div class="sm-row"><span class="sm-label">{{Erreur laser :}}</span> <span class="sm-value" data-sm-value="laser10WErrorState"></span></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="sm-section sm-if-connected sm-if-enclosure">
+				<div class="sm-section-title">{{CAISSON}}</div>
+				<div class="sm-section-body">
+					<div class="sm-row sm-toggle" data-sm-toggle="led" data-sm-on="setlight" data-sm-off="unsetlight">
+						<span class="sm-label">{{Lumière :}}</span>
+						<span class="sm-off"><i class="icon jeedom-lumiere-off"></i></span>
+						<span class="sm-on"><i class="icon jeedom-lumiere-on"></i></span>
+						<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Allumer}}</span><span class="sm-on">{{Éteindre}}</span></a>
+					</div>
+					<div class="sm-row sm-toggle" data-sm-toggle="fan" data-sm-on="setfan" data-sm-off="unsetfan">
+						<span class="sm-label">{{Ventilation :}}</span>
+						<span class="sm-off"><i class="fas fa-times"></i></span>
+						<span class="sm-on"><i class="fas fa-fan"></i></span>
+						<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Allumer}}</span><span class="sm-on">{{Éteindre}}</span></a>
+					</div>
+					<div class="sm-row sm-toggle" data-sm-toggle="_doorPause" data-sm-on="setpauseifopen" data-sm-off="unsetpauseifopen">
+						<span class="sm-label">{{Pause si la porte est ouverte :}}</span>
+						<span class="sm-off"><i class="fas fa-times"></i></span>
+						<span class="sm-on"><i class="fas fa-check"></i></span>
+						<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Activer}}</span><span class="sm-on">{{Désactiver}}</span></a>
+					</div>
+					<div class="sm-row sm-toggle" data-sm-toggle="isEnclosureDoorOpen">
+						<span class="sm-label">{{Porte :}}</span>
+						<span class="sm-off"><i class="fas fa-door-closed"></i></span>
+						<span class="sm-on"><i class="fas fa-door-open"></i></span>
+					</div>
+				</div>
+			</div>
+
+			#part:power#
+		</div>
+
+		#part:files#
+
+		<div class="sm-panel sm-panel-axes">
+			#part:axes#
+			<div class="sm-if-laser-cnc">
+				<div class="sm-row">
+					<span class="sm-label">{{Puissance (%)}}</span>
+					<input type="range" class="sm-power-range" min="10" max="50" value="30" style="display:inline-block;width:120px;vertical-align:middle;">
+					<span class="sm-power-value">30</span> %
+					<a class="btn btn-xs btn-warning sm-power-apply">{{Allumer}}</a>
+					<a class="btn btn-xs btn-default sm-power-stop">{{Éteindre}}</a>
+				</div>
+				<table class="sm-origin" style="margin:auto;">
+					<tr>
+						<td>{{Définir l'origine de travail}}</td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-set="home">{{Tout}}</a></td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-set="X">X</a></td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-set="Y">Y</a></td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-set="Z">Z</a></td>
+						<td class="sm-if-rotary"><a class="btn btn-xs btn-default" data-sm-origin-set="B">B</a></td>
+					</tr>
+					<tr>
+						<td>{{Aller à l'origine de travail}}</td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-go="home">{{Tout}}</a></td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-go="X">X</a></td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-go="Y">Y</a></td>
+						<td><a class="btn btn-xs btn-default" data-sm-origin-go="Z">Z</a></td>
+						<td class="sm-if-rotary"><a class="btn btn-xs btn-default" data-sm-origin-go="B">B</a></td>
+					</tr>
+				</table>
+			</div>
+		</div>
+	</div>
+	<script>
+		(function () {
+			'use strict';
+			var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+			if (!sm) {
+				return;
+			}
+			// headType renvoyé par l'imprimante => famille d'outil
+			var TOOLS = {'1': '3dp', '2': 'cnc', '3': 'laser', '4': 'laser', '5': '3dp2', '6': 'laser', '7': 'laser'};
+			function tool() {
+				return TOOLS[String(sm.state.headType)] || '';
+			}
+			function updateFlags() {
+				var current = tool();
+				sm.flag('tool', current);
+				sm.flag('extruder', current === '3dp' ? '1' : '0');
+				sm.flag('dual', current === '3dp2' ? '1' : '0');
+				sm.flag('rotary', sm.truthy(sm.state.rotaryModule) ? '1' : '0');
+				sm.flag('enclosure', (sm.truthy(sm.state.hasEnclosure) || sm.truthy(sm.state.enclosure)) ? '1' : '0');
+				// déplacements manuels uniquement imprimante connectée et au repos
+				var axes = String(sm.state.statusconnect) === '1' && String(sm.state.printStatus || '').toUpperCase() === 'IDLE';
+				sm.flag('axes', axes ? '1' : '0');
+				var root = sm.root();
+				if (!axes && root && root.getAttribute('data-sm-panel') === 'axes') {
+					sm.flag('panel', 'menu');
+				}
+			}
+			['headType', 'rotaryModule', 'hasEnclosure', 'enclosure', 'statusconnect', 'printStatus'].forEach(function (logicalId) {
+				sm.on(logicalId, updateFlags);
+			});
+			sm.flag('resume', '1');
+
+			// "pause si porte ouverte" : isDoorEnabled (caisson) ou stopIfEnclosureDoorOpen (état)
+			function updateDoorPause() {
+				var value = sm.state.isDoorEnabled;
+				if (value === undefined || value === null || value === '') {
+					value = sm.state.stopIfEnclosureDoorOpen;
+				}
+				sm.set('_doorPause', value);
+			}
+			sm.on('isDoorEnabled', updateDoorPause);
+			sm.on('stopIfEnclosureDoorOpen', updateDoorPause);
+
+			/* Compatibilité d'un fichier (en-tête Luban) avec l'outil monté */
+			sm.isFileCompatible = function (file) {
+				var type = String(file.type || 'unknown').toLowerCase();
+				var toolHead = String(file.tool || 'unknown');
+				var current = tool();
+				var rotaryOk = (file.rotate === undefined || file.rotate === 'unknown' || sm.truthy(file.rotate) === sm.truthy(sm.state.rotaryModule));
+				if (type === '3dp') {
+					if (toolHead === 'dualExtruderToolheadForSM2') {
+						return current === '3dp2';
+					}
+					return toolHead === 'unknown' || current === '3dp' || current === '3dp2';
+				}
+				if (type === 'laser' || type === 'cnc') {
+					return current === type ? rotaryOk : toolHead === 'unknown';
+				}
+				return true;
+			};
+			/* Reprise : fichier de la dernière impression 3D, interrompue, imprimante déconnectée */
+			sm.canResume = function (file) {
+				var printFile = file.tool === 'singleExtruderToolheadForSM2' || file.tool === 'dualExtruderToolheadForSM2';
+				return printFile && String(sm.state.statusconnect) !== '1' && file.name === sm.state.fileName &&
+					(parseFloat(sm.state.progress) || 0) < 1 && (parseInt(sm.state.currentLine, 10) || 0) > 0;
+			};
+
+			sm.ready(function () {
+				var range = sm.q('.sm-power-range');
+				range.addEventListener('input', function () {
+					sm.q('.sm-power-value').textContent = range.value;
+				});
+				sm.q('.sm-power-apply').addEventListener('click', function () {
+					if (tool() === 'laser') {
+						sm.gcode('M3 P' + range.value + ' S' + Math.round(range.value * 2.55));
+					} else if (tool() === 'cnc') {
+						sm.gcode('M3 P' + range.value);
+					}
+				});
+				sm.q('.sm-power-stop').addEventListener('click', function () {
+					sm.gcode('M5');
+				});
+				sm.qa('[data-sm-origin-set]').forEach(function (button) {
+					button.addEventListener('click', function () {
+						var axis = button.getAttribute('data-sm-origin-set');
+						sm.gcode(['G90', axis === 'home' ? 'G92 X0 Y0 Z0 B0' : 'G92 ' + axis + '0']);
+					});
+				});
+				sm.qa('[data-sm-origin-go]').forEach(function (button) {
+					button.addEventListener('click', function () {
+						var axis = button.getAttribute('data-sm-origin-go');
+						sm.gcode(['G90', (axis === 'home' ? 'G0 X0 Y0 Z0 B0' : 'G0 ' + axis + '0') + ' F' + sm.jogSpeed()]);
+					});
+				});
+			});
+		})();
+	</script>
+	#part:footer#
+</div>

@@ -1,0 +1,23 @@
+<!-- Fragment commun : connexion, auto-reconnexion et statut d'impression -->
+<div class="sm-row">
+	<span class="sm-label">{{Connexion :}}</span>
+	<span class="sm-toggle" data-sm-toggle="statusconnect">
+		<span class="sm-off"><i class="fas fa-times"></i></span>
+		<span class="sm-on"><i class="icon jeedom-prise"></i></span>
+	</span>
+	<a class="btn btn-xs btn-default sm-if-offline" data-sm-exec="connect">{{Connecter}}</a>
+	<a class="btn btn-xs btn-default sm-if-online" data-sm-exec="disconnect">{{Déconnecter}}</a>
+</div>
+<div class="sm-row sm-if-auth">
+	<span class="label label-warning">{{Validez la connexion sur l'écran de l'imprimante}}</span>
+</div>
+<div class="sm-row sm-toggle" data-sm-toggle="autoconnect" data-sm-on="setautoconnect" data-sm-off="unsetautoconnect">
+	<span class="sm-label">{{Auto-reconnexion :}}</span>
+	<span class="sm-off"><i class="fas fa-times"></i></span>
+	<span class="sm-on"><i class="fas fa-check"></i></span>
+	<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Activer}}</span><span class="sm-on">{{Désactiver}}</span></a>
+</div>
+<div class="sm-row">
+	<span class="sm-label">{{Statut :}}</span>
+	<span class="sm-value" data-sm-value="printStatus"></span>
+</div>

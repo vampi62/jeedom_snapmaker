@@ -1,2 +1,8 @@
 Order allow,deny
 Deny from all
+
+# Callback du démon (protégé par la clé API du plugin)
+<Files "snapmaker.inc.php">
+    Order Allow,Deny
+    Allow from all
+</Files>

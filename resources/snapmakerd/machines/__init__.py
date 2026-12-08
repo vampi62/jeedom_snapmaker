@@ -13,17 +13,13 @@
 # You should have received a copy of the GNU General Public License
 # along with Jeedom. If not, see <http://www.gnu.org/licenses/>.
 
-JEEDOM_COM = ''
-connect_to_printer = False
-cycle = 0.3
-callback = ''
-apikey = ''
-socket_port = 55009
-token = ''
-device = ''
-printer = '127.0.0.1'
-pidfile = '/tmp/snapmakerd.pid'
-socket_host = 'localhost'
-log_level = "error"
-printerconnected = False
-typemachine = 'A200-300'
+"""Types de machine pris en charge par le démon.
+
+La clé est l'identifiant de type enregistré dans la configuration de
+l'équipement Jeedom (core/config/machines/<type>.json côté PHP).
+"""
+
+from .snapmaker2 import Snapmaker2Machine
+from .u1 import U1Machine
+
+MACHINE_CLASSES = {cls.TYPE: cls for cls in (Snapmaker2Machine, U1Machine)}

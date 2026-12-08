@@ -1,0 +1,231 @@
+<!-- Fragment commun : panneau des fichiers stockés sur Jeedom.
+     Points d'extension (définis par le template du type) :
+       sm.isFileCompatible(file) : le fichier peut-il être lancé sur la machine ?
+       sm.canResume(file)        : la reprise d'impression est-elle possible ? -->
+<style>
+	.snapmaker-widget[data-sm-panel="files"] .sm-panel-files { display: flex; flex-direction: column; height: 100%; }
+	.snapmaker-widget .sm-panel-files .sm-files-table { flex: 1 1 auto; min-height: 60px; overflow: auto; }
+	.snapmaker-widget .sm-panel-files .sm-files-table thead th { position: sticky; top: 0; z-index: 1; }
+	.snapmaker-widget .sm-panel-files .btn[disabled] { pointer-events: none; }
+	.snapmaker-widget:not([data-sm-resume="1"]) .sm-if-resume { display: none !important; }
+</style>
+<div class="sm-panel sm-panel-files">
+	<div><strong>{{FICHIERS}}</strong></div>
+	<div class="sm-files-table">
+		<table class="table table-condensed table-bordered table-striped sm-filelist">
+			<thead>
+				<tr><th>{{Nom}}</th><th>{{Taille}}</th><th>{{Date}}</th><th>{{Type}}</th></tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+	</div>
+	<div class="sm-file-details">
+		<div><span class="sm-label">{{Nom :}}</span> <strong data-sm-file="name"></strong></div>
+		<div><span class="sm-label">{{Taille :}}</span> <strong data-sm-file="size"></strong></div>
+		<div><span class="sm-label">{{Ajouté le :}}</span> <strong data-sm-file="date"></strong></div>
+		<div><span class="sm-label">{{Durée estimée :}}</span> <strong data-sm-file="time"></strong></div>
+		<div><span class="sm-label">{{Lignes :}}</span> <strong data-sm-file="lines"></strong></div>
+		<div><span class="sm-label">{{Type :}}</span> <strong data-sm-file="type"></strong></div>
+		<div><span class="sm-label">{{Outil :}}</span> <strong data-sm-file="tool"></strong></div>
+		<div><span class="sm-label">{{Axe rotatif :}}</span> <strong data-sm-file="rotate"></strong></div>
+	</div>
+	<div class="sm-row">
+		<a class="btn btn-sm btn-default sm-if-resume sm-file-resume" disabled><i class="fas fa-redo"></i> {{Reprise}}</a>
+		<a class="btn btn-sm btn-success sm-file-start" disabled><i class="fas fa-play"></i> {{Démarrer}}</a>
+		<a class="btn btn-sm btn-default sm-file-send" disabled><i class="fas fa-upload"></i> {{Envoyer à l'imprimante}}</a>
+		<a class="btn btn-sm btn-default sm-file-download" disabled><i class="fas fa-download"></i> {{Télécharger}}</a>
+		<a class="btn btn-sm btn-danger sm-file-delete" disabled><i class="fas fa-trash"></i> {{Supprimer}}</a>
+	</div>
+	<div class="sm-row">
+		<span class="btn btn-sm btn-default btn-file">
+			<i class="fas fa-cloud-upload-alt"></i> {{Ajouter un fichier}}<input class="sm-upload" type="file" name="file" accept="#file_accept#">
+		</span>
+		<span class="label label-warning sm-msg sm-transfer-msg"></span>
+	</div>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+		if (!sm) {
+			return;
+		}
+		var AJAX_URL = 'plugins/snapmaker/core/ajax/snapmaker.ajax.php';
+		var files = [];
+		var selected = null;
+
+		if (typeof sm.isFileCompatible !== 'function') {
+			sm.isFileCompatible = function () { return true; };
+		}
+		if (typeof sm.canResume !== 'function') {
+			sm.canResume = function () { return false; };
+		}
+
+		function parse(value) {
+			try {
+				// les anciennes versions remplaçaient les guillemets par '!!
+				var list = JSON.parse(String(value || '[]').replace(/'!!/g, '"'));
+				return Array.isArray(list) ? list : [];
+			} catch (error) {
+				return [];
+			}
+		}
+		function current() {
+			for (var i = 0; i < files.length; i++) {
+				if (files[i].name === selected) {
+					return files[i];
+				}
+			}
+			return null;
+		}
+		function enable(selector, enabled) {
+			sm.qa(selector).forEach(function (button) {
+				if (enabled) {
+					button.removeAttribute('disabled');
+				} else {
+					button.setAttribute('disabled', 'disabled');
+				}
+			});
+		}
+		function refreshButtons() {
+			var file = current();
+			var ready = !!file && String(sm.state.statusconnect) === '1' && String(sm.state.printStatus || '').toUpperCase() === 'IDLE';
+			enable('.sm-file-delete, .sm-file-download', !!file);
+			enable('.sm-file-start', ready && sm.isFileCompatible(file));
+			enable('.sm-file-send', ready);
+			enable('.sm-file-resume', !!file && sm.canResume(file));
+		}
+		function showDetails() {
+			var file = current() || {};
+			sm.qa('[data-sm-file]').forEach(function (element) {
+				var key = element.getAttribute('data-sm-file');
+				var value = file[key];
+				if (key === 'time' && value !== undefined && value !== 'unknown') {
+					value = sm.formatDuration(value);
+				}
+				element.textContent = (value === undefined || value === null) ? '' : String(value);
+			});
+		}
+		function render() {
+			var tbody = sm.q('.sm-filelist tbody');
+			if (!tbody) {
+				return;
+			}
+			if (!current()) {
+				selected = null;
+			}
+			tbody.innerHTML = '';
+			files.forEach(function (file) {
+				var row = document.createElement('tr');
+				['name', 'size', 'date', 'type'].forEach(function (key) {
+					var cell = document.createElement('td');
+					cell.textContent = (file[key] === undefined || file[key] === 'unknown') ? '' : String(file[key]);
+					row.appendChild(cell);
+				});
+				if (file.name === selected) {
+					row.classList.add('sm-selected');
+				}
+				row.addEventListener('click', function () {
+					selected = (selected === file.name) ? null : file.name;
+					render();
+				});
+				tbody.appendChild(row);
+			});
+			showDetails();
+			refreshButtons();
+		}
+		function post(action, extra, onSuccess) {
+			var form = new FormData();
+			form.append('action', action);
+			form.append('id', sm.data.eqId);
+			Object.keys(extra || {}).forEach(function (key) {
+				form.append(key, extra[key]);
+			});
+			fetch(AJAX_URL, {method: 'POST', body: form, credentials: 'same-origin'})
+				.then(function (response) { return response.json(); })
+				.then(function (answer) {
+					if (answer.state !== 'ok') {
+						sm.notify(answer.result, 'danger');
+						return;
+					}
+					if (onSuccess) {
+						onSuccess(answer.result);
+					}
+				})
+				.catch(function (error) {
+					console.error(error);
+					sm.notify(sm.text('uploadError'), 'danger');
+				});
+		}
+		function transfer(logicalId) {
+			var file = current();
+			if (!file) {
+				return;
+			}
+			sm.exec(logicalId, file.name);
+			sm.qa('.sm-transfer-msg').forEach(function (element) { element.textContent = sm.text('transfer'); });
+			enable('.sm-file-start, .sm-file-send', false);
+		}
+
+		sm.on('filelist', function (value) {
+			files = parse(value);
+			render();
+		});
+		sm.on('*', function (value, options, logicalId) {
+			if (logicalId !== 'filelist') {
+				refreshButtons();
+			}
+		});
+
+		sm.ready(function () {
+			sm.q('.sm-file-start').addEventListener('click', function () { transfer('start'); });
+			sm.q('.sm-file-send').addEventListener('click', function () { transfer('sendfile'); });
+			sm.q('.sm-file-download').addEventListener('click', function () {
+				var file = current();
+				if (!file) {
+					return;
+				}
+				var link = document.createElement('a');
+				link.href = AJAX_URL + '?action=download&id=' + encodeURIComponent(sm.data.eqId) + '&file=' + encodeURIComponent(file.name);
+				link.setAttribute('download', file.name);
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+			});
+			sm.q('.sm-file-delete').addEventListener('click', function () {
+				var file = current();
+				if (!file) {
+					return;
+				}
+				sm.confirm(sm.text('confirmDelete') + ' ' + file.name, function () {
+					post('delete', {file: file.name}, function () {
+						selected = null;
+					});
+				});
+			});
+			sm.q('.sm-file-resume').addEventListener('click', function () {
+				var file = current();
+				if (!file) {
+					return;
+				}
+				post('reprise', {
+					file: file.name,
+					line: sm.state.currentLine || 0,
+					percent: ((parseFloat(sm.state.progress) || 0) * 100).toFixed(2)
+				}, function () {
+					sm.notify(sm.text('resumeOk'), 'success');
+				});
+			});
+			sm.q('.sm-upload').addEventListener('change', function (event) {
+				var input = event.target;
+				if (!input.files || input.files.length === 0) {
+					return;
+				}
+				post('upload', {file: input.files[0]}, function () {
+					sm.notify(sm.text('uploadOk'), 'success');
+				});
+				input.value = '';
+			});
+		});
+	})();
+</script>

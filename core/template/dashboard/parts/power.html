@@ -1,0 +1,56 @@
+<!-- Fragment commun : alimentation externe (prise connectée) et arrêt automatique -->
+<div class="sm-section sm-if-power">
+	<div class="sm-section-title">{{ALIMENTATION}}</div>
+	<div class="sm-section-body">
+		<div class="sm-row sm-toggle sm-power" data-sm-toggle="_power">
+			<span class="sm-label">{{Prise :}}</span>
+			<span class="sm-off sm-power-state"><i class="fas fa-times"></i></span>
+			<span class="sm-on sm-power-state"><i class="icon jeedom-prise"></i></span>
+			<a class="btn btn-xs btn-default sm-off sm-power-on">{{Alimenter}}</a>
+			<a class="btn btn-xs btn-default sm-on sm-power-off">{{Couper}}</a>
+		</div>
+		<div class="sm-row sm-toggle sm-if-connected sm-if-job" data-sm-toggle="autoshutdown" data-sm-on="setautoshutdown" data-sm-off="unsetautoshutdown">
+			<span class="sm-label">{{Arrêt automatique en fin de travail :}}</span>
+			<span class="sm-off"><i class="fas fa-times"></i></span>
+			<span class="sm-on"><i class="fas fa-stopwatch"></i></span>
+			<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Activer}}</span><span class="sm-on">{{Désactiver}}</span></a>
+		</div>
+	</div>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+		if (!sm) {
+			return;
+		}
+		var power = sm.data.power || {};
+		sm.flag('power', (power.status || power.on || power.off) ? '1' : '0');
+		sm.ready(function () {
+			var onButton = sm.q('.sm-power-on');
+			var offButton = sm.q('.sm-power-off');
+			if (!power.status) {
+				// sans retour d'état : les deux boutons restent visibles
+				[onButton, offButton].forEach(function (button) { button.classList.remove('sm-on', 'sm-off'); });
+				sm.qa('.sm-power-state').forEach(function (element) { element.style.display = 'none'; });
+			}
+			onButton.style.display = power.on ? '' : 'none';
+			offButton.style.display = power.off ? '' : 'none';
+			onButton.addEventListener('click', function () {
+				jeedom.cmd.execute({id: power.on.id});
+			});
+			offButton.addEventListener('click', function () {
+				var status = String(sm.state.printStatus || '').toUpperCase();
+				if (status === 'RUNNING' || status === 'PAUSED') {
+					sm.notify(sm.text('powerOffRunning'), 'danger');
+					return;
+				}
+				jeedom.cmd.execute({id: power.off.id});
+			});
+			if (power.status) {
+				sm.bindCmd(power.status.id, '_power');
+				sm.set('_power', power.status.value, {initial: true});
+			}
+		});
+	})();
+</script>

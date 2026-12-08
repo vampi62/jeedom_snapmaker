@@ -1,0 +1,385 @@
+<!-- Socle commun des widgets snapmaker : styles, textes traduits et contrôleur JS.
+     Inclus en premier par chaque template de type (fragment "core"). -->
+<style>
+	.snapmaker-widget .sm-body { position: absolute; top: 28px; bottom: 24px; left: 0; right: 0; overflow: auto; padding: 0 6px; text-align: center; }
+	.snapmaker-widget .sm-footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; text-align: right; padding-right: 6px; }
+	.snapmaker-widget .sm-footer i { margin-left: 8px; cursor: pointer; }
+	.snapmaker-widget .sm-panel { display: none; }
+	.snapmaker-widget[data-sm-panel="menu"] .sm-panel-menu,
+	.snapmaker-widget[data-sm-panel="files"] .sm-panel-files,
+	.snapmaker-widget[data-sm-panel="axes"] .sm-panel-axes { display: block; }
+	.snapmaker-widget .sm-section { margin: 6px 0; }
+	.snapmaker-widget .sm-section-title { cursor: pointer; font-weight: bold; }
+	.snapmaker-widget .sm-section-title:after { content: ' \25BE'; font-size: 0.8em; }
+	.snapmaker-widget .sm-section.sm-collapsed .sm-section-title:after { content: ' \25B8'; }
+	.snapmaker-widget .sm-section.sm-collapsed > .sm-section-body { display: none; }
+	.snapmaker-widget .sm-row { margin: 3px 0; }
+	.snapmaker-widget .sm-label { opacity: 0.8; }
+	.snapmaker-widget .sm-value { font-weight: bold; }
+	.snapmaker-widget .sm-msg:empty { display: none; }
+	.snapmaker-widget .sm-toggle .sm-on,
+	.snapmaker-widget .sm-toggle.sm-active .sm-off { display: none; }
+	.snapmaker-widget .sm-toggle.sm-active .sm-on { display: inline; }
+	.snapmaker-widget .sm-setpoint .input-group { max-width: 220px; margin: 2px auto; }
+	.snapmaker-widget .sm-setpoint .sm-input { text-align: center; }
+	.snapmaker-widget table.sm-filelist tbody tr { cursor: pointer; }
+	.snapmaker-widget table.sm-filelist tbody tr.sm-selected td { background-color: rgb(72, 150, 92); }
+	.snapmaker-widget .sm-file-details { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 2px 10px; text-align: left; }
+	.snapmaker-widget .sm-jog td { padding: 2px; text-align: center; vertical-align: middle; }
+	.snapmaker-widget .sm-jog button { min-width: 42px; min-height: 42px; }
+	.snapmaker-widget .vertical-range { writing-mode: vertical-lr; direction: rtl; width: 10px; height: 150px; padding: 0 5px; }
+	/* Visibilité selon l'état de l'imprimante (attributs data-sm-* posés sur la racine du widget) */
+	.snapmaker-widget:not([data-sm-connected="1"]) .sm-if-connected,
+	.snapmaker-widget[data-sm-connected="1"] .sm-if-offline,
+	.snapmaker-widget[data-sm-auth="1"] .sm-if-offline,
+	.snapmaker-widget:not([data-sm-connected="1"]):not([data-sm-auth="1"]) .sm-if-online,
+	.snapmaker-widget:not([data-sm-auth="1"]) .sm-if-auth,
+	.snapmaker-widget:not([data-sm-status="RUNNING"]):not([data-sm-status="PAUSED"]) .sm-if-job,
+	.snapmaker-widget:not([data-sm-status="RUNNING"]) .sm-if-running,
+	.snapmaker-widget:not([data-sm-status="PAUSED"]) .sm-if-paused,
+	.snapmaker-widget:not([data-sm-status="IDLE"]) .sm-if-idle,
+	.snapmaker-widget[data-sm-status="RUNNING"] .sm-if-not-running,
+	.snapmaker-widget:not([data-sm-axes="1"]) .sm-if-axes,
+	.snapmaker-widget:not([data-sm-power="1"]) .sm-if-power { display: none !important; }
+</style>
+<div class="sm-data" hidden data-json="#sm_data#"></div>
+<div class="sm-i18n" hidden>
+	<span data-sm-text="valueOf">{{Valeur du :}}</span>
+	<span data-sm-text="apply">{{Appliquer}}</span>
+	<span data-sm-text="yes">{{oui}}</span>
+	<span data-sm-text="no">{{non}}</span>
+	<span data-sm-text="cmdOk">{{Commande envoyée avec succès :}}</span>
+	<span data-sm-text="fileSent">{{Fichier envoyé avec succès}}</span>
+	<span data-sm-text="rc1">{{Fichier introuvable}}</span>
+	<span data-sm-text="rc2">{{Format de fichier non supporté ou envoi refusé}}</span>
+	<span data-sm-text="rc3">{{Commande non reconnue par ce type d'imprimante}}</span>
+	<span data-sm-text="rc4">{{Imprimante non connectée}}</span>
+	<span data-sm-text="rc5">{{Commande refusée dans l'état actuel de l'imprimante}}</span>
+	<span data-sm-text="rc6">{{Erreur de communication avec l'imprimante}}</span>
+	<span data-sm-text="rcUnknown">{{Erreur renvoyée par l'imprimante}}</span>
+	<span data-sm-text="confirmStop">{{Arrêter le travail en cours ?}}</span>
+	<span data-sm-text="confirmDelete">{{Supprimer ce fichier ?}}</span>
+	<span data-sm-text="powerOffRunning">{{Impossible de couper l'alimentation pendant un travail}}</span>
+	<span data-sm-text="transfer">{{Envoi du fichier vers l'imprimante en cours...}}</span>
+	<span data-sm-text="uploadOk">{{Fichier ajouté avec succès}}</span>
+	<span data-sm-text="uploadError">{{Une erreur est survenue lors de l'envoi du fichier}}</span>
+	<span data-sm-text="resumeOk">{{Fichier de reprise créé}}</span>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var UID = '#uid#';
+		var registry = window.snapmakerWidgets = window.snapmakerWidgets || {};
+		// Nettoyage des widgets qui ne sont plus affichés
+		Object.keys(registry).forEach(function (uid) {
+			if (!document.querySelector('.snapmaker-widget[data-eqLogic_uid="' + uid + '"]')) {
+				delete registry[uid];
+			}
+		});
+		// La racine est recherchée à chaque fois : le core peut la remplacer lors d'un rafraîchissement.
+		function root() {
+			return document.querySelector('.snapmaker-widget[data-eqLogic_uid="' + UID + '"]');
+		}
+		var first = root();
+		if (!first) {
+			return;
+		}
+		var data = {};
+		try {
+			data = JSON.parse(first.querySelector('.sm-data').getAttribute('data-json'));
+		} catch (error) {
+			console.error('snapmaker : données du widget invalides', error);
+		}
+		data.cmds = data.cmds || {};
+		var handlers = {};
+		var readyCallbacks = [];
+		var TRUE_VALUES = ['1', 'true', 'on', 'yes'];
+
+		var sm = {
+			uid: UID,
+			data: data,
+			state: {},
+			root: root,
+			q: function (selector) {
+				var element = root();
+				return element ? element.querySelector(selector) : null;
+			},
+			qa: function (selector) {
+				var element = root();
+				return element ? Array.prototype.slice.call(element.querySelectorAll(selector)) : [];
+			},
+			text: function (key) {
+				var element = sm.q('.sm-i18n [data-sm-text="' + key + '"]');
+				return element ? element.textContent.trim() : key;
+			},
+			cmdId: function (logicalId) {
+				return data.cmds[logicalId] ? data.cmds[logicalId].id : null;
+			},
+			has: function (logicalId) {
+				return !!data.cmds[logicalId];
+			},
+			/* Exécute une commande action de l'équipement (message optionnel) */
+			exec: function (logicalId, message) {
+				var id = sm.cmdId(logicalId);
+				if (!id) {
+					console.warn('snapmaker : commande inconnue ' + logicalId);
+					return false;
+				}
+				var options = {id: id};
+				if (message !== undefined && message !== null) {
+					options.value = {message: String(message)};
+				}
+				jeedom.cmd.execute(options);
+				return true;
+			},
+			/* Envoie une ou plusieurs lignes de G-code (commande execcomande) */
+			gcode: function (lines) {
+				(Array.isArray(lines) ? lines : [lines]).forEach(function (line) {
+					sm.exec('execcomande', line);
+				});
+			},
+			/* Abonnement à la valeur d'une commande info ('*' : toute modification) */
+			on: function (logicalId, callback) {
+				(handlers[logicalId] = handlers[logicalId] || []).push(callback);
+			},
+			set: function (logicalId, value, options) {
+				options = options || {};
+				sm.state[logicalId] = value;
+				(handlers[logicalId] || []).concat(handlers['*'] || []).forEach(function (callback) {
+					try {
+						callback(value, options, logicalId);
+					} catch (error) {
+						console.error('snapmaker : ' + logicalId, error);
+					}
+				});
+				sm.qa('[data-sm-value="' + logicalId + '"]').forEach(function (element) {
+					element.textContent = sm.format(value, element.getAttribute('data-sm-format'));
+					if (options.collectDate) {
+						element.setAttribute('title', sm.text('valueOf') + ' ' + options.collectDate);
+					}
+				});
+				sm.qa('[data-sm-toggle="' + logicalId + '"]').forEach(function (element) {
+					element.classList.toggle('sm-active', sm.truthy(value));
+				});
+				sm.qa('[data-sm-setpoint="' + logicalId + '"]').forEach(function (element) {
+					if (!element.smDirty) {
+						setpointShow(element, value);
+					}
+				});
+			},
+			/* Attribut d'état posé sur la racine (data-sm-<nom>), utilisé par le CSS */
+			flag: function (name, value) {
+				var element = root();
+				if (element) {
+					element.setAttribute('data-sm-' + name, value === undefined || value === null ? '' : String(value));
+				}
+			},
+			truthy: function (value) {
+				if (value === true) {
+					return true;
+				}
+				var text = String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+				if (TRUE_VALUES.indexOf(text) !== -1) {
+					return true;
+				}
+				var number = parseFloat(text);
+				return !isNaN(number) && number > 0;
+			},
+			format: function (value, format) {
+				var number = parseFloat(value);
+				switch (format) {
+					case 'temp': return isNaN(number) ? '-' : number.toFixed(1);
+					case 'int': return isNaN(number) ? '-' : String(Math.round(number));
+					case 'mm': return isNaN(number) ? '-' : number.toFixed(2);
+					case 'fraction': return isNaN(number) ? '-' : (number * 100).toFixed(1);
+					case 'duration': return sm.formatDuration(value);
+					case 'bool': return sm.truthy(value) ? sm.text('yes') : sm.text('no');
+					default: return (value === undefined || value === null || value === '') ? '-' : String(value);
+				}
+			},
+			formatDuration: function (value) {
+				var seconds = parseInt(value, 10);
+				if (isNaN(seconds) || seconds < 0) {
+					return '-';
+				}
+				var hours = Math.floor(seconds / 3600);
+				var minutes = Math.floor((seconds % 3600) / 60);
+				return (hours > 0 ? hours + 'h ' : '') + (hours > 0 || minutes > 0 ? minutes + 'm ' : '') + (seconds % 60) + 's';
+			},
+			notify: function (message, level) {
+				jeedomUtils.showAlert({message: message, level: level || 'info'});
+			},
+			confirm: function (message, callback) {
+				if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.confirm === 'function') {
+					jeeDialog.confirm(message, function (result) {
+						if (result) {
+							callback();
+						}
+					});
+				} else if (window.confirm(message)) {
+					callback();
+				}
+			},
+			/* Relie une commande info Jeedom (id) à une clé du widget */
+			bindCmd: function (cmdId, logicalId) {
+				if (!cmdId) {
+					return;
+				}
+				jeedom.cmd.addUpdateFunction(cmdId, function (_options) {
+					// '#uid#' rend cette fonction unique par affichage du widget (dédoublonnage du core)
+					var widget = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+					if (widget) {
+						widget.set(logicalId, _options.display_value, _options);
+					}
+				});
+			},
+			/* Fonction exécutée par start(), une fois tout le widget présent dans la page */
+			ready: function (callback) {
+				readyCallbacks.push(callback);
+			},
+			/* Dernière étape (part footer) : liaisons, abonnements et valeurs initiales */
+			start: function () {
+				bindDom();
+				readyCallbacks.forEach(function (callback) {
+					try {
+						callback();
+					} catch (error) {
+						console.error('snapmaker', error);
+					}
+				});
+				var infos = Object.keys(data.cmds).filter(function (logicalId) {
+					return data.cmds[logicalId].type === 'info';
+				});
+				infos.forEach(function (logicalId) {
+					sm.bindCmd(data.cmds[logicalId].id, logicalId);
+				});
+				infos.forEach(function (logicalId) {
+					sm.set(logicalId, data.cmds[logicalId].value, {collectDate: data.cmds[logicalId].collectDate, initial: true});
+				});
+				sm.flag('panel', 'menu');
+			}
+		};
+		registry[UID] = sm;
+
+		/* ---- Consignes numériques : boutons -/+ et validation ---- */
+		function setpointShow(element, value) {
+			var input = element.querySelector('.sm-input');
+			if (!input) {
+				return;
+			}
+			var number = parseFloat(value);
+			var decimals = parseInt(element.getAttribute('data-decimals') || '0', 10);
+			input.value = isNaN(number) ? '' : number.toFixed(decimals);
+		}
+		/* Liaisons des éléments du widget (appelée par start) */
+		function bindDom() {
+			sm.qa('[data-sm-setpoint]').forEach(function (element) {
+				if (!element.querySelector('.sm-input')) {
+					element.insertAdjacentHTML('beforeend', '<div class="input-group input-group-sm">' +
+						'<span class="input-group-btn"><a class="btn btn-default sm-minus"><i class="fas fa-minus"></i></a></span>' +
+						'<input type="text" class="form-control sm-input">' +
+						'<span class="input-group-btn"><a class="btn btn-default sm-plus"><i class="fas fa-plus"></i></a>' +
+						'<a class="btn btn-success sm-apply" title="' + sm.text('apply') + '"><i class="fas fa-check"></i></a></span></div>');
+				}
+				var input = element.querySelector('.sm-input');
+				var min = parseFloat(element.getAttribute('data-min'));
+				var max = parseFloat(element.getAttribute('data-max'));
+				var step = parseFloat(element.getAttribute('data-step') || '1');
+				function current() {
+					var number = parseFloat(input.value);
+					return isNaN(number) ? (isNaN(min) ? 0 : min) : number;
+				}
+				function change(delta) {
+					var number = current() + delta;
+					if (!isNaN(min)) {
+						number = Math.max(min, number);
+					}
+					if (!isNaN(max)) {
+						number = Math.min(max, number);
+					}
+					element.smDirty = true;
+					setpointShow(element, number);
+				}
+				element.querySelector('.sm-minus').addEventListener('click', function () { change(-step); });
+				element.querySelector('.sm-plus').addEventListener('click', function () { change(step); });
+				input.addEventListener('input', function () { element.smDirty = true; });
+				element.querySelector('.sm-apply').addEventListener('click', function () {
+					change(0);
+					element.smDirty = false;
+					sm.exec(element.getAttribute('data-sm-action'), input.value);
+				});
+			});
+
+			/* ---- Boutons d'action simples ---- */
+			sm.qa('[data-sm-exec]').forEach(function (element) {
+				element.addEventListener('click', function () {
+					var logicalId = element.getAttribute('data-sm-exec');
+					var message = element.getAttribute('data-sm-message');
+					var run = function () { sm.exec(logicalId, message === null ? undefined : message); };
+					if (element.getAttribute('data-sm-confirm')) {
+						sm.confirm(sm.text(element.getAttribute('data-sm-confirm')), run);
+					} else {
+						run();
+					}
+				});
+			});
+
+			/* ---- Interrupteurs : data-sm-toggle (info), data-sm-on / data-sm-off (actions) ---- */
+			sm.qa('[data-sm-toggle]').forEach(function (element) {
+				var button = element.querySelector('.sm-toggle-btn');
+				if (!button) {
+					return;
+				}
+				button.addEventListener('click', function () {
+					var active = element.classList.contains('sm-active');
+					sm.exec(element.getAttribute(active ? 'data-sm-off' : 'data-sm-on'));
+				});
+			});
+
+			/* ---- Sections repliables et changement de panneau ---- */
+			sm.qa('.sm-section-title').forEach(function (title) {
+				title.addEventListener('click', function () {
+					title.closest('.sm-section').classList.toggle('sm-collapsed');
+				});
+			});
+			sm.qa('[data-sm-show-panel]').forEach(function (element) {
+				element.addEventListener('click', function () {
+					sm.flag('panel', element.getAttribute('data-sm-show-panel'));
+				});
+			});
+		}
+
+		/* ---- États communs ---- */
+		sm.on('statusconnect', function (value) {
+			sm.flag('connected', String(value) === '1' ? '1' : '0');
+			sm.flag('auth', String(value) === '2' ? '1' : '0');
+		});
+		sm.on('printStatus', function (value) {
+			sm.flag('status', String(value || '').toUpperCase());
+		});
+
+		/* ---- Retours de commande : notification ---- */
+		sm.on('returnstatus', function (value, options) {
+			if (options.initial) {
+				return;
+			}
+			var parts = String(value).split(' : ');
+			var command = parts[0];
+			var code = parseInt(parts[parts.length - 1], 10);
+			var transfer = (command === 'sendfile' || command === 'startprintfile' || command === 'start');
+			if (transfer) {
+				sm.qa('.sm-transfer-msg').forEach(function (element) { element.textContent = ''; });
+			}
+			if (code >= 200 && code < 300) {
+				if (transfer) {
+					sm.notify(sm.text('fileSent'), 'success');
+				} else if (command !== 'execcomande') {
+					sm.notify(sm.text('cmdOk') + ' ' + command, 'success');
+				}
+				return;
+			}
+			var message = (code >= 1 && code <= 6) ? sm.text('rc' + code) : sm.text('rcUnknown');
+			sm.notify(message + ' (' + command + ' : ' + (isNaN(code) ? value : code) + ')', code === 5 ? 'warning' : 'danger');
+		});
+	})();
+</script>

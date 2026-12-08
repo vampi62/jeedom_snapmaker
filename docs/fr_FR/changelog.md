@@ -4,6 +4,27 @@
 >
 >S'il n'y a pas d'information sur la mise à jour, c'est que celle-ci concerne uniquement de la mise à jour de documentation, de traduction ou de texte.
 
+# 08/12/2026 (beta)
+
+>**IMPORTANT**
+>
+>Le port du démon se règle désormais dans la configuration du plugin (un seul port pour toutes les imprimantes). La mise à jour reprend automatiquement le port de la première imprimante. Pensez à relancer les dépendances si Jeedom le demande.
+
+- un seul démon pour toutes les imprimantes : chaque imprimante a sa propre file de commandes, un envoi de fichier long ne bloque plus les autres imprimantes ni l'interrogation de l'imprimante concernée
+- port et cycle du démon dans la configuration du plugin (et non plus par équipement), redémarrage automatique du démon quand ils changent
+- type de machine choisi à la création (un bouton "Ajouter" par type) et non modifiable ensuite
+- un widget par type de machine (Snapmaker 2.0 / Snapmaker U1) construit à partir de fragments communs
+- prise en charge complète de la Snapmaker U1 : 4 têtes (températures, consignes, filament, tête active), caisson (lumière, ventilateurs, température), couches, état Klipper
+- commandes décrites dans des fichiers de définition par type (core/config/machines), températures et temps en commandes numériques avec unité
+- le démon ne remonte plus que les valeurs modifiées
+- correction : le callback du démon était bloqué par le fichier .htaccess de core/php
+- correction : plusieurs widgets snapmaker sur une même page (envoi de fichier vers la mauvaise imprimante)
+- correction : désactivation de la pause porte ouverte, sélecteurs de commandes de l'alimentation externe, image des équipements
+- correction : reprise d'impression (double buse, attente de la chauffe avant de reprendre)
+- sécurité : les fichiers ne sont plus accessibles sans être connecté à Jeedom, noms de fichiers contrôlés (plus de chemin relatif possible)
+- confirmation avant l'arrêt d'un travail ou la suppression d'un fichier
+- dépendances : seul python3-requests est nécessaire (géré par Jeedom), Jeedom 4.4 minimum
+
 # 01/09/2024
 - suppression des dernières commandes jquery remplacer par des commandes javascript
 - traduction automatique 6 langues disponible (fr_FR, en_US, es_ES, de_DE, it_IT, pt_PT)

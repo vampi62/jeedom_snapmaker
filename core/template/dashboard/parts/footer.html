@@ -1,0 +1,16 @@
+<!-- Fragment commun : barre de navigation entre panneaux, puis démarrage du widget.
+     Doit être le dernier élément du template (start() lie tous les éléments). -->
+<div class="sm-footer">
+	<i class="fas fa-bars" data-sm-show-panel="menu" title="{{Menu}}"></i>
+	<i class="fas fa-folder-open" data-sm-show-panel="files" title="{{Fichiers}}"></i>
+	<i class="fas fa-arrows-alt sm-if-axes" data-sm-show-panel="axes" title="{{Axes}}"></i>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+		if (sm) {
+			sm.start();
+		}
+	})();
+</script>

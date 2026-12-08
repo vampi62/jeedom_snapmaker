@@ -1,0 +1,104 @@
+<!-- Fragment commun : déplacement manuel des axes et console G-code.
+     Colonnes affichées selon les drapeaux posés par le template du type :
+     data-sm-extruder="1" (E), data-sm-dual="1" (E1 / E2), data-sm-rotary="1" (axe B). -->
+<style>
+	.snapmaker-widget:not([data-sm-extruder="1"]) .sm-if-extruder,
+	.snapmaker-widget:not([data-sm-dual="1"]) .sm-if-dual,
+	.snapmaker-widget:not([data-sm-rotary="1"]) .sm-if-rotary { display: none !important; }
+	.snapmaker-widget .sm-console { display: flex; gap: 4px; margin: 6px 10px; }
+	.snapmaker-widget .sm-console textarea { flex: 1 1 auto; }
+</style>
+<div><strong>{{AXES}}</strong></div>
+<table class="sm-jog" style="margin:auto;">
+	<tr>
+		<td></td>
+		<td><button class="btn btn-default" data-sm-jog="Y" data-sm-dir="+"><i class="fas fa-arrow-up"></i></button></td>
+		<td></td>
+		<td><button class="btn btn-default" data-sm-jog="Z" data-sm-dir="+"><i class="fas fa-arrow-up"></i></button></td>
+		<td class="sm-if-extruder"><button class="btn btn-default" data-sm-jog="E" data-sm-dir="+"><i class="fas fa-plus"></i></button></td>
+		<td class="sm-if-dual"><button class="btn btn-default" data-sm-jog="E" data-sm-dir="+" data-sm-tool="0"><i class="fas fa-plus"></i></button></td>
+		<td class="sm-if-dual"><button class="btn btn-default" data-sm-jog="E" data-sm-dir="+" data-sm-tool="1"><i class="fas fa-plus"></i></button></td>
+		<td class="sm-if-rotary"><button class="btn btn-default" data-sm-jog="B" data-sm-dir="+"><i class="fas fa-redo"></i></button></td>
+		<td rowspan="3" style="width:70px;">
+			<div>{{Vitesse}}</div>
+			<input type="range" class="vertical-range sm-speed" min="100" max="12000" step="100" value="3000">
+			<div><span class="sm-speed-value">3000</span> mm/min</div>
+		</td>
+	</tr>
+	<tr>
+		<td><button class="btn btn-default" data-sm-jog="X" data-sm-dir="-"><i class="fas fa-arrow-left"></i></button></td>
+		<td>XY</td>
+		<td><button class="btn btn-default" data-sm-jog="X" data-sm-dir="+"><i class="fas fa-arrow-right"></i></button></td>
+		<td>Z</td>
+		<td class="sm-if-extruder">E</td>
+		<td class="sm-if-dual">E1</td>
+		<td class="sm-if-dual">E2</td>
+		<td class="sm-if-rotary">B</td>
+	</tr>
+	<tr>
+		<td><button class="btn btn-default sm-home" title="{{Origine (G28)}}"><i class="fas fa-home"></i></button></td>
+		<td><button class="btn btn-default" data-sm-jog="Y" data-sm-dir="-"><i class="fas fa-arrow-down"></i></button></td>
+		<td></td>
+		<td><button class="btn btn-default" data-sm-jog="Z" data-sm-dir="-"><i class="fas fa-arrow-down"></i></button></td>
+		<td class="sm-if-extruder"><button class="btn btn-default" data-sm-jog="E" data-sm-dir="-"><i class="fas fa-minus"></i></button></td>
+		<td class="sm-if-dual"><button class="btn btn-default" data-sm-jog="E" data-sm-dir="-" data-sm-tool="0"><i class="fas fa-minus"></i></button></td>
+		<td class="sm-if-dual"><button class="btn btn-default" data-sm-jog="E" data-sm-dir="-" data-sm-tool="1"><i class="fas fa-minus"></i></button></td>
+		<td class="sm-if-rotary"><button class="btn btn-default" data-sm-jog="B" data-sm-dir="-"><i class="fas fa-undo"></i></button></td>
+	</tr>
+</table>
+<div class="sm-row">
+	<label class="radio-inline"><input type="radio" name="sm-distance-#uid#" value="0.1" checked> 0.1 mm</label>
+	<label class="radio-inline"><input type="radio" name="sm-distance-#uid#" value="1"> 1 mm</label>
+	<label class="radio-inline"><input type="radio" name="sm-distance-#uid#" value="10"> 10 mm</label>
+	<label class="radio-inline"><input type="radio" name="sm-distance-#uid#" value="50"> 50 mm</label>
+</div>
+<div class="sm-console">
+	<textarea class="form-control input-sm sm-console-input" rows="1" placeholder="{{Commande G-code}}"></textarea>
+	<a class="btn btn-sm btn-default sm-console-send">{{Envoyer}}</a>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+		if (!sm) {
+			return;
+		}
+		/* Vitesse et distance choisies dans le panneau (utilisables par le template du type) */
+		sm.jogSpeed = function () {
+			var slider = sm.q('.sm-speed');
+			return slider ? slider.value : '3000';
+		};
+		sm.jogDistance = function () {
+			var checked = sm.q('input[name="sm-distance-' + sm.uid + '"]:checked');
+			return checked ? checked.value : '1';
+		};
+		sm.ready(function () {
+			sm.q('.sm-speed').addEventListener('input', function (event) {
+				sm.q('.sm-speed-value').textContent = event.target.value;
+			});
+			sm.qa('[data-sm-jog]').forEach(function (button) {
+				button.addEventListener('click', function () {
+					var lines = [];
+					var tool = button.getAttribute('data-sm-tool');
+					if (tool !== null) {
+						lines.push('T' + tool);
+					}
+					lines.push('G91');
+					lines.push('G1 F' + sm.jogSpeed() + ' ' + button.getAttribute('data-sm-jog') + button.getAttribute('data-sm-dir') + sm.jogDistance());
+					lines.push('G90');
+					sm.gcode(lines);
+				});
+			});
+			sm.q('.sm-home').addEventListener('click', function () {
+				sm.gcode('G28');
+			});
+			sm.q('.sm-console-send').addEventListener('click', function () {
+				var input = sm.q('.sm-console-input');
+				if (input.value.trim() !== '') {
+					sm.gcode(input.value.trim());
+					input.value = '';
+				}
+			});
+		});
+	})();
+</script>
