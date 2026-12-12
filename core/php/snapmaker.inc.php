@@ -36,7 +36,7 @@ $result = json_decode(file_get_contents('php://input'), true);
 if (!is_array($result)) {
 	die();
 }
-log::add('snapmaker', 'debug', 'Démon : ' . json_encode($result, JSON_UNESCAPED_UNICODE));
+log::add('snapmaker', 'debug', __('Démon :', __FILE__) . ' ' . json_encode($result, JSON_UNESCAPED_UNICODE));
 
 if (isset($result['daemonStarted'])) {
 	log::add('snapmaker', 'info', __('Démon démarré, envoi de la liste des imprimantes', __FILE__));

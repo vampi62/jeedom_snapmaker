@@ -42,7 +42,11 @@ class snapmaker extends eqLogic {
    * (core/template/dashboard/<widget>.html) et une classe dans le démon
    * (resources/snapmakerd/machines/).
    *
-   * @return array identifiant => définition
+   * Les textes des fichiers de définition (label, description, noms des commandes)
+   * sont écrits {{ainsi}} : le workflow de traduction les extrait sous la clé du
+   * fichier JSON, et ils sont traduits ici avec cette même clé.
+   *
+   * @return array identifiant => définition (textes traduits)
    */
   public static function getMachineTypes() {
     if (self::$_machineTypes === null) {
@@ -58,10 +62,31 @@ class snapmaker extends eqLogic {
           continue;
         }
         $definition['id'] = $type;
+        $i18n = self::getDefinitionI18nName($file);
+        foreach (array('label', 'description') as $key) {
+          if (isset($definition[$key])) {
+            $definition[$key] = translate::exec($definition[$key], $i18n);
+          }
+        }
+        $definition['commands'] = self::tagCommandsI18n(isset($definition['commands']) ? $definition['commands'] : array(), $i18n);
         self::$_machineTypes[$type] = $definition;
       }
     }
     return self::$_machineTypes;
+  }
+
+  /** Clé de traduction d'un fichier de définition (identique à celle du fichier i18n). */
+  private static function getDefinitionI18nName($_file) {
+    return 'plugins/' . __CLASS__ . '/core/config/machines/' . basename($_file);
+  }
+
+  /** Mémorise dans chaque commande la clé de traduction de son fichier de définition. */
+  private static function tagCommandsI18n(array $_commands, $_i18n) {
+    foreach ($_commands as &$command) {
+      $command['i18n'] = $_i18n;
+    }
+    unset($command);
+    return $_commands;
   }
 
   public static function getMachineType($_type) {
@@ -80,8 +105,10 @@ class snapmaker extends eqLogic {
 
   private static function getCommonCommands() {
     if (self::$_commonCommands === null) {
-      $common = json_decode(file_get_contents(__DIR__ . '/../config/machines/common.json'), true);
-      self::$_commonCommands = (is_array($common) && isset($common['commands'])) ? $common['commands'] : array();
+      $file = __DIR__ . '/../config/machines/common.json';
+      $common = json_decode(file_get_contents($file), true);
+      $commands = (is_array($common) && isset($common['commands'])) ? $common['commands'] : array();
+      self::$_commonCommands = self::tagCommandsI18n($commands, self::getDefinitionI18nName($file));
     }
     return self::$_commonCommands;
   }
@@ -218,7 +245,7 @@ class snapmaker extends eqLogic {
         $cmd = new snapmakerCmd();
         $cmd->setEqLogic_id($this->getId());
         $cmd->setLogicalId($logicalId);
-        $name = __($definition['name'], __FILE__);
+        $name = translate::exec($definition['name'], isset($definition['i18n']) ? $definition['i18n'] : __FILE__);
         if (is_object(cmd::byEqLogicIdCmdName($this->getId(), $name))) {
           $name .= ' (' . $logicalId . ')';
         }
@@ -448,7 +475,7 @@ class snapmaker extends eqLogic {
   }
 
   private static function formatSize($_size) {
-    $units = array('o', 'Ko', 'Mo', 'Go', 'To');
+    $units = array(__('o', __FILE__), __('Ko', __FILE__), __('Mo', __FILE__), __('Go', __FILE__), __('To', __FILE__));
     $i = 0;
     while ($_size >= 1024 && $i < count($units) - 1) {
       $_size /= 1024;
@@ -501,12 +528,12 @@ class snapmaker extends eqLogic {
     $cmd .= ' --apikey ' . escapeshellarg(jeedom::getApiKey(__CLASS__));
     $cmd .= ' --cycle ' . escapeshellarg((string) ($cycle > 0 ? $cycle : self::DEFAULT_CYCLE));
     $cmd .= ' --pid ' . escapeshellarg(self::getPidFile());
-    log::add(__CLASS__, 'info', 'Lancement du démon snapmakerd');
+    log::add(__CLASS__, 'info', __('Lancement du démon snapmakerd', __FILE__));
     exec($cmd . ' >> ' . log::getPathToLog(__CLASS__ . 'd') . ' 2>&1 &');
     config::save('daemonRunningConfig', array('socketport' => self::getSocketPort(), 'cycle' => $cycle), __CLASS__);
     for ($i = 0; $i < 20; $i++) {
       if (self::deamon_info()['state'] == 'ok') {
-        log::add(__CLASS__, 'info', 'Démon snapmakerd démarré');
+        log::add(__CLASS__, 'info', __('Démon snapmakerd démarré', __FILE__));
         return true;
       }
       sleep(1);
@@ -559,7 +586,7 @@ class snapmaker extends eqLogic {
    */
   public static function sendToDaemon(array $_params) {
     if (self::deamon_info()['state'] != 'ok') {
-      log::add(__CLASS__, 'debug', 'Démon arrêté, message non envoyé : ' . (isset($_params['cmd']) ? $_params['cmd'] : ''));
+      log::add(__CLASS__, 'debug', __('Démon arrêté, message non envoyé :', __FILE__) . ' ' . (isset($_params['cmd']) ? $_params['cmd'] : ''));
       return false;
     }
     $_params['apikey'] = jeedom::getApiKey(__CLASS__);

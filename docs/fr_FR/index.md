@@ -292,7 +292,7 @@ Pour toute question ou suggestion, ouvrez une issue sur le GitHub du plugin : ht
 
 ### Définition des commandes (`core/config/machines/*.json`)
 
-Chaque commande est décrite par `logicalId`, `name`, `type` (`info` / `action`) et `subType`. Clés optionnelles :
+Chaque commande est décrite par `logicalId`, `name` (écrit `{{Nom}}`, voir *Traductions*), `type` (`info` / `action`) et `subType`. Clés optionnelles :
 
 - `unit` ; `visible` (`false` pour masquer la commande à la création) ; `repeatEvent` (répéter les événements identiques) ;
 - `daemon` : commande transmise au démon (méthode `cmd_<daemon>` de la classe Python) ;
@@ -309,6 +309,17 @@ Les commandes manquantes sont créées à chaque sauvegarde de l'équipement. Le
 1. Créer `core/config/machines/<type>.json` (libellé, image, `widget`, `fileExtensions`, commandes).
 2. Créer le widget `core/template/dashboard/<widget>.html` en assemblant les fragments communs (`#part:core#`, `#part:connection#`, `#part:job#`, `#part:power#`, `#part:files#`, `#part:axes#`, `#part:footer#` en dernier).
 3. Créer `resources/snapmakerd/machines/<type>.py` : une classe héritant de `Machine` avec `TYPE`, `DEFAULT_PORT`, `open_session()`, `poll()` (dict `{logicalId: valeur}`) et les méthodes `cmd_<commande>(value, params)`. La déclarer dans `machines/__init__.py`.
+
+### Traductions
+
+Le plugin utilise le mécanisme de traduction de Jeedom : aucun texte affiché n'est écrit en dur.
+
+- PHP : `__('Texte', __FILE__)` ;
+- pages, JS du desktop et templates de widget : `{{Texte}}` ;
+- textes utilisés par le JS d'un widget : placés dans un élément caché (`<span data-sm-text="clé">{{Texte}}</span>` dans `parts/core.html`) et lus avec `sm.text('clé')` : une traduction contenant une apostrophe ne peut pas casser le JS ;
+- fichiers de définition `core/config/machines/*.json` : `label`, `description` et `name` sont écrits `{{Texte}}` et traduits avec la clé de leur fichier JSON.
+
+Chaque template et chaque fragment de widget est traduit avec son propre chemin (`loadWidgetTemplate()`). Les fichiers `core/i18n/*.json` sont générés par le workflow GitHub de traduction (push sur la branche `beta`) à partir de ces textes : il n'y a rien à y écrire à la main.
 
 ### Protocole entre Jeedom et le démon
 

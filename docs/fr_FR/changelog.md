@@ -24,6 +24,7 @@
 - sécurité : les fichiers ne sont plus accessibles sans être connecté à Jeedom, noms de fichiers contrôlés (plus de chemin relatif possible)
 - confirmation avant l'arrêt d'un travail ou la suppression d'un fichier
 - dépendances : seul python3-requests est nécessaire (géré par Jeedom), Jeedom 4.4 minimum
+- traductions : tous les textes passent par le mécanisme de Jeedom, y compris les noms des commandes et les types de machine des fichiers de définition (traduits avec la clé de leur fichier JSON)
 
 # 01/09/2024
 - suppression des dernières commandes jquery remplacer par des commandes javascript
