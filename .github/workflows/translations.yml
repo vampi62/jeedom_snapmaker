@@ -15,3 +15,11 @@ jobs:
           deepl_api_key: ${{ secrets.DEEPL_API_KEY }}
           include_empty_translation: false
           target_languages: "en_US,es_ES,de_DE,it_IT,pt_PT"
+  docs-translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: jeedom/jeetranslate-docs@main
+        with:
+          deepl_api_key: ${{ secrets.DEEPL_API_KEY }}
+          target_languages: "en_US,es_ES,de_DE,it_IT,pt_PT"
+          memory_path: ${{ github.workspace }}/.translation_memory
