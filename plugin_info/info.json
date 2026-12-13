@@ -9,7 +9,7 @@
 		"it_IT": "collegare una o più stampanti 3D snapmaker a jeedom, memorizzare i file e stampare da jeedom",
 		"pt_PT": "ligar uma ou mais impressoras 3D snapmaker ao jeedom, armazenar os seus ficheiros e imprimir a partir do jeedom"
 	},
-	"licence": "AGPL",
+	"licence": "GPL v2",
 	"author": "vampi62",
 	"require": "4.4.0",
 	"category": "monitoring",
