@@ -10,11 +10,11 @@
 >
 >La porta del demone può ora essere configurata nelle impostazioni del plugin (una sola porta per tutte le stampanti). L'aggiornamento riprende automaticamente la porta della prima stampante. Ricordatevi di riavviare le dipendenze se Jeedom lo richiede.
 
-- un unico demone per tutte le stampanti: ogni stampante ha la propria coda di comandi, l'invio di un file di grandi dimensioni non blocca più le altre stampanti né l'interrogazione della stampante in questione
+- un unico demone per tutte le stampanti: ogni stampante ha la propria coda di comandi, l'invio di un file di grandi dimensioni non blocca più le altre stampanti né l'interrogazione della stampante interessata
 - porta e ciclo del demone nella configurazione del plugin (e non più per dispositivo), riavvio automatico del demone quando cambiano
 - tipo di macchina selezionato al momento della creazione (un pulsante "Aggiungi" per ogni tipo) e non modificabile in seguito
 - un widget per ogni tipo di macchina (Snapmaker 2.0 / Snapmaker U1) realizzato a partire da frammenti comuni
-- supporto completo per Snapmaker U1: 4 testine (temperature, valori di riferimento, filamento, testina attiva), camera di stampa (luce, ventole, temperatura), strati, stato di Klipper
+- supporto completo per Snapmaker U1: 4 testine (temperature, valori di riferimento, filamento, testina attiva), camera di stampa (illuminazione, ventole, temperatura), strati, stato di Klipper
 - comandi descritti in file di definizione per tipo (core/config/machines), temperature e tempi espressi in comandi numerici con unità di misura
 - il demone ora riporta solo i valori modificati
 - correzione: il callback del demone era bloccato dal file .htaccess di core/php

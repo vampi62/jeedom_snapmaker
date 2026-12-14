@@ -2,7 +2,7 @@
 
 >**IMPORTANTE**
 >
->Si no hay información sobre la actualización, es porque esta se refiere únicamente a cambios en la documentación, la traducción o el texto.
+>Si no hay información sobre la actualización, es porque esta se refiere únicamente a la actualización de la documentación, la traducción o el texto.
 
 # 08/12/2026 (beta)
 

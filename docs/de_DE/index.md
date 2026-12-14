@@ -12,7 +12,7 @@ Mit dem Snapmaker-Plugin lassen sich ein oder mehrere Snapmaker-Drucker über Je
 
 | Typ | Modelle | Kommunikation |
 | --- | --- | --- |
-| **Snapmaker 2.0 (Serie A)** | A150, A250, A350 und T-Varianten, 3D-Druckmodule (1 oder 2 Düsen), Laser, CNC, Gehäuse, Drehmodul | Snapmaker-HTTP-API, Port 8080, Token auf dem Druckerbildschirm validiert |
+| **Snapmaker 2.0 (Serie A)** | A150, A250, A350 und T-Varianten, 3D-Druckmodule (1 oder 2 Düsen), Laser, CNC, Gehäuse, Drehmodul | Snapmaker-HTTP-API, Port 8080, Token auf dem Druckerdisplay validiert |
 | **Snapmaker U1 (Klipper)** | U1 (4-Kopf-Werkzeugwechsler) | Moonraker-API, Port 7125 |
 
 Jeder Typ verfügt über eigene Befehle und ein eigenes Widget.
@@ -28,7 +28,7 @@ Jeder Typ verfügt über eigene Befehle und ein eigenes Widget.
 Seite **Plugins → Plugin-Verwaltung → Snapmaker**:
 
 - **Port des Daemons** (standardmäßig 12100): Lokaler TCP-Port, den Jeedom verwendet, um Befehle an den Daemon zu senden. Er muss frei sein. Unabhängig von der Anzahl der Drucker wird nur ein einziger Port verwendet.
-- **Sendezyklus an Jeedom** (standardmäßig 0,5 s): Der Daemon fasst die Werte aller Drucker zusammen und überträgt sie in diesem Rhythmus an Jeedom.
+- **Sendezyklus an Jeedom** (standardmäßig 0,5 s): Der Daemon fasst die Werte aller Drucker zusammen und übermittelt sie in diesem Rhythmus an Jeedom.
 
 Der Daemon startet automatisch neu, sobald sich einer dieser Werte ändert.
 
@@ -261,7 +261,7 @@ Die Steuerung `returnstatus` nimmt den Wert an `<commande> : <code>` nach jeder 
 
 - Die Kalibrierung und das Firmware-Update sind im Plugin nicht verfügbar: Führen Sie diese Vorgänge über den Bildschirm des Druckers durch.
 - Der Laser und die CNC-Steuerung können über das Achsen-Bedienfeld mit bis zu 50 % ihrer Leistung aktiviert werden. Den Laser sollten Sie nur in unmittelbarer Nähe der Maschine, nur für kurze Zeit und mit den entsprechenden Schutzvorrichtungen aktivieren.
-- Snapmaker 2.0: Ein Druckvorgang wird nicht gestartet, wenn der Filamentsensor kein Filament erkennt. Bei Problemen mit dem Sensor muss der G-Code-Befehl `M412 S0` deaktiviert es und `M412 S1` aktiviert es. Wenn es deaktiviert ist, stellen Sie ausreichend Filament bereit.
+- Snapmaker 2.0: Ein Druckvorgang wird nicht gestartet, wenn der Filamentsensor kein Filament erkennt. Bei Problemen mit dem Sensor muss der G-Code-Befehl `M412 S0` deaktiviert es und `M412 S1` aktiviert es. Wenn es deaktiviert ist, sorgen Sie für ausreichend Filament.
 - Das Plugin wurde auf einem Snapmaker 2.0 A350T mit den Modulen 3D-Druck, 1,6-W- und 20-W-Laser, CNC und Gehäuse getestet. Ähnliche Modelle sollten ebenfalls funktionieren.
 
 ## Fehlerbehebung

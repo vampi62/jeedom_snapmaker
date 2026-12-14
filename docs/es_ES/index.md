@@ -200,7 +200,7 @@ Los comandos creados con una versión anterior conservan su nombre; los nombres 
 | `nozzleTemperature2` / `nozzleTargetTemperature2` | Temperatura / valor de consigna de la boquilla 2 | digital (°C) |
 | `isFilamentOut` | Falta filamento | `true` / `false` |
 | `saveworkSpeed` | Velocidad de trabajo | digital (%), último valor de consigna enviado |
-| `totalLines` / `currentLine` | Número de líneas / línea activa | digital |
+| `totalLines` / `currentLine` | Número de líneas / línea actual | digital |
 | `laserCamera`, `laserPower`, `laserFocalLength`, `laser10WErrorState` | Módulo láser | texto |
 | `enclosure`, `rotaryModule`, `emergencyStopButton`, `airPurifier` | Módulos disponibles | `true` / `false` |
 | `isEnclosureDoorOpen`, `doorSwitchCount`, `stopIfEnclosureDoorOpen`, `isReady`, `isDoorEnabled` | Cuadro | texto |

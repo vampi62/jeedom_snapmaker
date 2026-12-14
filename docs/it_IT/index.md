@@ -12,7 +12,7 @@ Il plugin Snapmaker consente di controllare una o più stampanti Snapmaker da Je
 
 | Tipo | Modelli | Comunicazione |
 | --- | --- | --- |
-| **Snapmaker 2.0 (serie A)** | A150, A250, A350 e varianti T, moduli di stampa 3D (1 o 2 ugelli), laser, CNC, telaio, modulo rotante | API HTTP Snapmaker, porta 8080, token convalidato sul display della stampante |
+| **Snapmaker 2.0 (serie A)** | A150, A250, A350 e varianti T, moduli di stampa 3D (1 o 2 ugelli), laser, CNC, telaio, modulo rotante | API HTTP Snapmaker, porta 8080, token convalidato sullo schermo della stampante |
 | **Snapmaker U1 (Klipper)** | U1 (cambiautensili a 4 teste) | API Moonraker, porta 7125 |
 
 Ogni tipo ha i propri comandi e il proprio widget.
@@ -297,7 +297,7 @@ Ogni comando è descritto da `logicalId`, `name` (scritto `{{Nom}}`, vedi *Tradu
 - `unit` ; `visible` (`false` per nascondere il comando al momento della creazione); `repeatEvent` (ripetere eventi identici);
 - `daemon` : comando inviato al demone (metodo `cmd_<daemon>` della classe Python);
 - `params` : parametri fissi trasmessi al demone (es. `{"tool": 2}`) ; `value` : valore fisso (altrimenti il messaggio, il cursore o il menu a tendina del comando);
-- `requireStatus` / `forbidStatus` : stati (`printStatus`) per i quali l'azione è autorizzata / rifiutata;
+- `requireStatus` / `forbidStatus` : stati (`printStatus`) per i quali l'azione è autorizzata/negata;
 - `file` : il valore è un nome di file nella directory `data/` della stampante;
 - `storeInfo` : il valore inviato viene registrato anche in questo comando info;
 - `local` : azione gestita da Jeedom senza il demone (`refreshFiles`, oppure `setInfo` con `info` e `value`).

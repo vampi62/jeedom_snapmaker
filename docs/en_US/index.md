@@ -100,7 +100,7 @@ The icon in the upper-right corner of the widget refreshes the list of files.
 - **Tool**: Display tailored to the tool currently mounted.
   - 3D Printing: temperatures and settings for the build plate and nozzle (or two nozzles), filament, loading/unloading.
   - Laser: camera, power, focal length, errors.
-- **Enclosure** (if present): lighting, ventilation, pause if the port is open, port status.
+- **Cabinet** (if present): lighting, ventilation, pause if the port is open, port status.
 - **Axes**: X, Y, Z, extruder(s), B-axis if the rotary module is present. For the laser and CNC: power adjustment (10–50%), setting the work origin, and returning to that origin.
 
 ### Snapmaker U1
@@ -260,7 +260,7 @@ Command `returnstatus` takes the value `<commande> : <code>` after each action. 
 ## Information
 
 - Calibration and firmware updates are not available in the plugin: perform them from the printer's display.
-- The laser and CNC can be activated from the Axes panel at up to 50% of their power. For the laser, activate it only when you are near the machine, for a short period of time, and with the appropriate safety guards in place.
+- The laser and CNC can be activated from the Axes panel at up to 50% of their power. For the laser, activate it only when you are near the machine, for a short period of time, and with the appropriate safety precautions in place.
 - Snapmaker 2.0: A print will not start if the filament sensor does not detect any filament. If there is a problem with the sensor, the G-code command `M412 S0` turns it off and `M412 S1` turns it back on. If it is turned off, make sure you have enough filament.
 - Plugin tested on a Snapmaker 2.0 A350T with the 3D printing, 1.6 W and 20 W laser, CNC, and enclosure modules. Similar models should work.
 
@@ -274,7 +274,7 @@ Command `returnstatus` takes the value `<commande> : <code>` after each action. 
 
 If you have any questions or suggestions, please open an issue on the plugin's GitHub page: https://github.com/vampi62/jeedom_snapmaker or visit the Jeedom Community forum: https://community.jeedom.com/
 
-## For Developers
+## For developers
 
 ### Code Organization
 
@@ -307,7 +307,7 @@ Missing commands are created each time the equipment is saved. The type and subt
 ### Add a machine type
 
 1. Create `core/config/machines/<type>.json` (label, image, `widget`, `fileExtensions`, commands).
-2. Create the widget `core/template/dashboard/<widget>.html` by assembling the common fragments (`#part:core#`, `#part:connection#`, `#part:job#`, `#part:power#`, `#part:files#`, `#part:axes#`, `#part:footer#` (last).
+2. Create the widget `core/template/dashboard/<widget>.html` by piecing together the common fragments (`#part:core#`, `#part:connection#`, `#part:job#`, `#part:power#`, `#part:files#`, `#part:axes#`, `#part:footer#` (last).
 3. Create `resources/snapmakerd/machines/<type>.py` : a class that inherits from `Machine` with `TYPE`, `DEFAULT_PORT`, `open_session()`, `poll()` (dict `{logicalId: valeur}`) and methods `cmd_<commande>(value, params)`. Register it in `machines/__init__.py`.
 
 ### Translations

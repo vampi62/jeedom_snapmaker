@@ -8,7 +8,7 @@
 
 >**IMPORTANTE**
 >
->A porta do daemon passa agora a ser definida na configuração do plugin (uma única porta para todas as impressoras). A atualização retoma automaticamente a porta da primeira impressora. Não se esqueça de reiniciar as dependências se o Jeedom o solicitar.
+>A porta do daemon passa agora a ser definida na configuração do plugin (uma única porta para todas as impressoras). A atualização retoma automaticamente a porta da primeira impressora. Não se esqueça de reiniciar as dependências, caso o Jeedom o solicite.
 
 - um único serviço para todas as impressoras: cada impressora tem a sua própria fila de comandos; o envio de um ficheiro de grande dimensão já não bloqueia as outras impressoras nem a consulta da impressora em questão
 - porta e ciclo do daemon na configuração do plugin (e não mais por equipamento), reinício automático do daemon quando estes mudam
@@ -20,7 +20,7 @@
 - correção: o callback do daemon estava a ser bloqueado pelo ficheiro .htaccess do core/php
 - correção: vários widgets Snapmaker na mesma página (envio de ficheiros para a impressora errada)
 - correção: desativação da pausa com a porta aberta, seletores de comando da alimentação externa, imagem dos equipamentos
-- correção: reinício da impressão (bocal duplo, espera pelo aquecimento antes de recomeçar)
+- correção: reinício da impressão (bico duplo, espera pelo aquecimento antes de recomeçar)
 - segurança: os ficheiros já não estão acessíveis sem estar ligado ao Jeedom; os nomes dos ficheiros são controlados (já não é possível utilizar caminhos relativos)
 - confirmação antes de encerrar uma tarefa ou eliminar um ficheiro
 - dependências: apenas o python3-requests é necessário (gerido pelo Jeedom), Jeedom 4.4 ou superior

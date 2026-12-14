@@ -39,7 +39,7 @@ O plugin utiliza um único daemon (`snapmakerd`). Neste serviço, cada impressor
 - uma tarefa de ligação e consulta do estado;
 - uma fila de comandos, executados pela ordem em que chegam.
 
-Uma operação demorada, como o envio de um ficheiro grande para uma impressora, ocupa apenas a fila dessa impressora. As outras impressoras continuam a ser consultadas e controladas normalmente. Durante um envio, a consulta da impressora em questão também continua.
+Uma operação demorada, como o envio de um ficheiro grande para uma impressora, ocupa apenas a fila dessa impressora. As outras impressoras continuam a ser consultadas e controladas normalmente. Durante um envio, a consulta à impressora em questão também continua.
 
 O demonio apenas transmite ao Jeedom os valores que sofreram alterações, além de um envio completo a cada 5 minutos.
 
@@ -53,7 +53,7 @@ O demonio apenas transmite ao Jeedom os valores que sofreram alterações, além
 
 Definições da impressora:
 
-- **Endereço IP**: endereço IP (ou nome do anfitrião) da impressora.
+- **Endereço IP**: endereço IP (ou nome de anfitrião) da impressora.
 - **Token** (apenas Snapmaker 2.0): preenchido automaticamente na primeira ligação. O botão «Apagar» reinicia-o. Em seguida, guarde as alterações e volte a ligar a impressora para solicitar uma nova autorização.
 
 Alimentação externa (opcional), se a impressora estiver ligada a uma tomada:
@@ -105,7 +105,7 @@ O ícone no canto superior direito do widget atualiza a lista de ficheiros.
 
 ### Snapmaker U1
 
-- **Cabeças**: para cada uma das 4 cabeças (T0 a T3), temperatura e valor de referência, tipo e cor do filamento, alerta caso não seja detetado nenhum filamento. Um botão ativa a cabeça; a cabeça ativada fica destacada.
+- **Cabeças**: para cada uma das 4 cabeças (T0 a T3), temperatura e valor de referência, tipo e cor do filamento, alerta caso não seja detetado nenhum filamento. Um botão ativa a cabeça; a cabeça ativa fica destacada.
 - Plataforma: temperatura e valor de referência. Carregamento/descarregamento do filamento (macros `LOAD_FILAMENT` / `UNLOAD_FILAMENT` (do firmware).
 - **Caixa**: temperatura, iluminação, velocidade do ventilador da divisão e do ventilador da caixa.
 - Camada em curso / número de camadas durante um trabalho.
