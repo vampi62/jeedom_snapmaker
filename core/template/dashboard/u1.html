@@ -1,0 +1,174 @@
+<div class="eqLogic eqLogic-widget allowResize snapmaker-widget #custom_layout# #eqLogic_class# #class# #category#"
+	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
+	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
+	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-sm-panel="menu">
+	<!-- Widget Snapmaker U1 : 4 têtes (changeur d'outils), Klipper / Moonraker -->
+	<span class="statusCmd"></span>
+	<div class="widget-name">
+		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
+		<span class="pull-right cursor" data-sm-exec="refresh" title="{{Rafraîchir la liste des fichiers}}"><i class="fas fa-sync"></i></span>
+	</div>
+	#part:core#
+	<style>
+		.snapmaker-widget .sm-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0; }
+		.snapmaker-widget .sm-tool { border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 4px; padding: 3px; }
+		.snapmaker-widget .sm-tool.sm-tool-active { border-color: #4b8cbf; box-shadow: 0 0 4px #4b8cbf; }
+		.snapmaker-widget .sm-tool.sm-tool-active .sm-tool-select { display: none; }
+		.snapmaker-widget .sm-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #888; vertical-align: middle; }
+		.snapmaker-widget .sm-tool:not(.sm-no-filament) .sm-filament-missing { display: none; }
+		.snapmaker-widget[data-sm-klippy="ready"] .sm-if-klippy-problem,
+		.snapmaker-widget[data-sm-klippy=""] .sm-if-klippy-problem { display: none !important; }
+	</style>
+	<div class="sm-body">
+		<div class="sm-panel sm-panel-menu">
+			<div class="sm-section">
+				<div class="sm-section-title">{{IMPRIMANTE}} <span class="label label-default">#machine_label#</span></div>
+				<div class="sm-section-body">
+					#part:connection#
+					<div class="sm-row sm-if-connected sm-if-klippy-problem">
+						<span class="label label-danger">{{Klipper :}} <span data-sm-value="klippyState"></span></span>
+					</div>
+					<div class="sm-if-connected">
+						<div class="sm-row">
+							<span class="sm-label">{{Vitesse (%)}}</span>
+							<div class="sm-setpoint" data-sm-setpoint="speedFactor" data-sm-action="setspeed" data-min="10" data-max="300" data-step="5"></div>
+						</div>
+						<div class="sm-row">
+							<span class="sm-label">{{Décalage Z (mm)}}</span>
+							<div class="sm-setpoint" data-sm-setpoint="offsetZ" data-sm-action="setzoffset" data-min="-2" data-max="2" data-step="0.01" data-decimals="2"></div>
+						</div>
+					</div>
+					#part:job#
+					<div class="sm-row sm-if-job">
+						<span class="sm-label">{{Couche :}}</span>
+						<span class="sm-value"><span data-sm-value="currentLayer"></span> / <span data-sm-value="totalLayers"></span></span>
+					</div>
+				</div>
+			</div>
+
+			<div class="sm-section sm-if-connected">
+				<div class="sm-section-title">{{TÊTES}}</div>
+				<div class="sm-section-body">
+					<div class="sm-tools">
+						<div class="sm-tool" data-sm-toolhead="1">
+							<div><strong>T0</strong> <span class="sm-swatch" data-sm-color="filamentColor1"></span> <span data-sm-value="filamentType1"></span> <i class="fas fa-exclamation-triangle text-warning sm-filament-missing" title="{{Pas de filament détecté}}"></i></div>
+							<div class="sm-value"><span data-sm-value="nozzleTemperature1" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature1" data-sm-format="temp"></span> °C</div>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature1" data-sm-action="settempnozzle1" data-min="0" data-max="300" data-step="5"></div>
+							<a class="btn btn-xs btn-default sm-tool-select sm-if-not-running" data-sm-exec="selecttool" data-sm-message="1">{{Activer}}</a>
+						</div>
+						<div class="sm-tool" data-sm-toolhead="2">
+							<div><strong>T1</strong> <span class="sm-swatch" data-sm-color="filamentColor2"></span> <span data-sm-value="filamentType2"></span> <i class="fas fa-exclamation-triangle text-warning sm-filament-missing" title="{{Pas de filament détecté}}"></i></div>
+							<div class="sm-value"><span data-sm-value="nozzleTemperature2" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature2" data-sm-format="temp"></span> °C</div>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature2" data-sm-action="settempnozzle2" data-min="0" data-max="300" data-step="5"></div>
+							<a class="btn btn-xs btn-default sm-tool-select sm-if-not-running" data-sm-exec="selecttool" data-sm-message="2">{{Activer}}</a>
+						</div>
+						<div class="sm-tool" data-sm-toolhead="3">
+							<div><strong>T2</strong> <span class="sm-swatch" data-sm-color="filamentColor3"></span> <span data-sm-value="filamentType3"></span> <i class="fas fa-exclamation-triangle text-warning sm-filament-missing" title="{{Pas de filament détecté}}"></i></div>
+							<div class="sm-value"><span data-sm-value="nozzleTemperature3" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature3" data-sm-format="temp"></span> °C</div>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature3" data-sm-action="settempnozzle3" data-min="0" data-max="300" data-step="5"></div>
+							<a class="btn btn-xs btn-default sm-tool-select sm-if-not-running" data-sm-exec="selecttool" data-sm-message="3">{{Activer}}</a>
+						</div>
+						<div class="sm-tool" data-sm-toolhead="4">
+							<div><strong>T3</strong> <span class="sm-swatch" data-sm-color="filamentColor4"></span> <span data-sm-value="filamentType4"></span> <i class="fas fa-exclamation-triangle text-warning sm-filament-missing" title="{{Pas de filament détecté}}"></i></div>
+							<div class="sm-value"><span data-sm-value="nozzleTemperature4" data-sm-format="temp"></span> / <span data-sm-value="nozzleTargetTemperature4" data-sm-format="temp"></span> °C</div>
+							<div class="sm-setpoint" data-sm-setpoint="nozzleTargetTemperature4" data-sm-action="settempnozzle4" data-min="0" data-max="300" data-step="5"></div>
+							<a class="btn btn-xs btn-default sm-tool-select sm-if-not-running" data-sm-exec="selecttool" data-sm-message="4">{{Activer}}</a>
+						</div>
+					</div>
+					<div class="sm-row">
+						<span class="sm-label">{{Plateau :}}</span>
+						<span class="sm-value"><span data-sm-value="heatedBedTemperature" data-sm-format="temp"></span> / <span data-sm-value="heatedBedTargetTemperature" data-sm-format="temp"></span> °C</span>
+						<div class="sm-setpoint" data-sm-setpoint="heatedBedTargetTemperature" data-sm-action="settempbed" data-min="0" data-max="120" data-step="5"></div>
+					</div>
+					<div class="sm-row sm-if-not-running">
+						<a class="btn btn-xs btn-default" data-sm-exec="reload">{{Charger le filament}}</a>
+						<a class="btn btn-xs btn-default" data-sm-exec="unload">{{Décharger le filament}}</a>
+					</div>
+				</div>
+			</div>
+
+			<div class="sm-section sm-if-connected">
+				<div class="sm-section-title">{{CAISSON}}</div>
+				<div class="sm-section-body">
+					<div class="sm-row">
+						<span class="sm-label">{{Température :}}</span>
+						<span class="sm-value"><span data-sm-value="chamberTemperature" data-sm-format="temp"></span> °C</span>
+					</div>
+					<div class="sm-row sm-toggle" data-sm-toggle="led" data-sm-on="setlight" data-sm-off="unsetlight">
+						<span class="sm-label">{{Lumière :}}</span>
+						<span class="sm-off"><i class="icon jeedom-lumiere-off"></i></span>
+						<span class="sm-on"><i class="icon jeedom-lumiere-on"></i></span>
+						<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Allumer}}</span><span class="sm-on">{{Éteindre}}</span></a>
+					</div>
+					<div class="sm-row">
+						<span class="sm-label">{{Ventilateur pièce (%)}}</span>
+						<div class="sm-setpoint" data-sm-setpoint="fanSpeed" data-sm-action="setfanspeed" data-min="0" data-max="100" data-step="10"></div>
+					</div>
+					<div class="sm-row">
+						<span class="sm-label">{{Ventilateur caisson (%)}}</span>
+						<div class="sm-setpoint" data-sm-setpoint="chamberFanSpeed" data-sm-action="setchamberfan" data-min="0" data-max="100" data-step="10"></div>
+					</div>
+				</div>
+			</div>
+
+			#part:power#
+		</div>
+
+		#part:files#
+
+		<div class="sm-panel sm-panel-axes">
+			#part:axes#
+		</div>
+	</div>
+	<script>
+		(function () {
+			'use strict';
+			var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+			if (!sm) {
+				return;
+			}
+			sm.flag('extruder', '1'); // E : tête active
+			sm.flag('dual', '0');
+			sm.flag('rotary', '0');
+			sm.flag('klippy', '');
+
+			function updateAxes() {
+				// Klipper accepte les déplacements imprimante au repos ou en pause
+				var status = String(sm.state.printStatus || '').toUpperCase();
+				var axes = String(sm.state.statusconnect) === '1' && status !== 'RUNNING';
+				sm.flag('axes', axes ? '1' : '0');
+				var root = sm.root();
+				if (!axes && root && root.getAttribute('data-sm-panel') === 'axes') {
+					sm.flag('panel', 'menu');
+				}
+			}
+			sm.on('statusconnect', updateAxes);
+			sm.on('printStatus', updateAxes);
+			sm.on('klippyState', function (value) {
+				sm.flag('klippy', String(value || ''));
+			});
+			sm.on('activeExtruder', function (value) {
+				sm.qa('.sm-tool').forEach(function (element) {
+					element.classList.toggle('sm-tool-active', element.getAttribute('data-sm-toolhead') === String(parseInt(value, 10)));
+				});
+			});
+			[1, 2, 3, 4].forEach(function (index) {
+				sm.on('filamentColor' + index, function (value) {
+					sm.qa('[data-sm-color="filamentColor' + index + '"]').forEach(function (element) {
+						element.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(String(value)) ? String(value) : 'transparent';
+					});
+				});
+				sm.on('filamentDetected' + index, function (value) {
+					var tool = sm.q('.sm-tool[data-sm-toolhead="' + index + '"]');
+					if (tool) {
+						tool.classList.toggle('sm-no-filament', String(value) !== '' && !sm.truthy(value));
+					}
+				});
+			});
+			sm.isFileCompatible = function (file) {
+				return /\.gcode$/i.test(String(file.name || ''));
+			};
+		})();
+	</script>
+	#part:footer#
+</div>

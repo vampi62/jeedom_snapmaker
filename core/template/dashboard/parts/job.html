@@ -1,0 +1,42 @@
+<!-- Fragment commun : travail en cours (visible en impression ou en pause) -->
+<div class="sm-if-job">
+	<div class="sm-row">
+		<a class="btn btn-sm btn-warning sm-if-running" data-sm-exec="pause"><i class="fas fa-pause"></i> {{Pause}}</a>
+		<a class="btn btn-sm btn-success sm-if-paused" data-sm-exec="resume"><i class="fas fa-play"></i> {{Reprendre}}</a>
+		<a class="btn btn-sm btn-danger" data-sm-exec="stop" data-sm-confirm="confirmStop"><i class="fas fa-stop"></i> {{Arrêter}}</a>
+	</div>
+	<div class="sm-row">
+		<span class="sm-label">{{Fichier :}}</span>
+		<span class="sm-value" data-sm-value="fileName"></span>
+	</div>
+	<div class="sm-row">
+		<span class="sm-label">{{Avancement :}}</span>
+		<span class="sm-value"><span data-sm-value="progress" data-sm-format="fraction"></span> %</span>
+	</div>
+	<div class="progress" style="height:8px;margin:2px 12px;">
+		<div class="progress-bar sm-progress-bar" style="width:0%;"></div>
+	</div>
+	<div class="sm-row">
+		<span class="sm-label">{{Temps écoulé :}}</span>
+		<span class="sm-value" data-sm-value="elapsedTime" data-sm-format="duration"></span>
+	</div>
+	<div class="sm-row">
+		<span class="sm-label">{{Temps restant :}}</span>
+		<span class="sm-value" data-sm-value="remainingTime" data-sm-format="duration"></span>
+	</div>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
+		if (!sm) {
+			return;
+		}
+		sm.on('progress', function (value) {
+			var percent = Math.max(0, Math.min(100, (parseFloat(value) || 0) * 100));
+			sm.qa('.sm-progress-bar').forEach(function (bar) {
+				bar.style.width = percent.toFixed(1) + '%';
+			});
+		});
+	})();
+</script>

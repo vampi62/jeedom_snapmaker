@@ -6,29 +6,39 @@ if (!isConnect('admin')) {
 $plugin = plugin::byId('snapmaker');
 sendVarToJS('eqType', $plugin->getId());
 $eqLogics = eqLogic::byType($plugin->getId());
+$machineTypes = snapmaker::getMachineTypes();
+$machineTypesJs = array();
+foreach ($machineTypes as $typeId => $machineType) {
+	$machineTypesJs[$typeId] = array('label' => $machineType['label'], 'usesToken' => !empty($machineType['usesToken']));
+}
+sendVarToJS('snapmakerMachineTypes', $machineTypesJs);
 ?>
 
 <div class="row row-overflow">
 	<!-- Page d'accueil du plugin -->
 	<div class="col-xs-12 eqLogicThumbnailDisplay">
-		<legend><i class="fas fa-cog"></i>  {{Gestion}}</legend>
-		<!-- Boutons de gestion du plugin -->
+		<legend><i class="fas fa-cog"></i> {{Gestion}}</legend>
+		<!-- Boutons de gestion du plugin : un bouton d'ajout par type de machine -->
 		<div class="eqLogicThumbnailContainer">
-			<div class="cursor eqLogicAction logoPrimary" data-action="add">
-				<i class="fas fa-plus-circle"></i>
-				<br>
-				<span>{{Ajouter}}</span>
-			</div>
+			<?php
+			foreach ($machineTypes as $typeId => $machineType) {
+				echo '<div class="cursor snapmakerAdd logoPrimary" data-machine_type="' . $typeId . '" title="' . htmlspecialchars($machineType['description']) . '">';
+				echo '<i class="fas fa-plus-circle"></i>';
+				echo '<br>';
+				echo '<span>{{Ajouter}} ' . htmlspecialchars($machineType['label']) . '</span>';
+				echo '</div>';
+			}
+			?>
 			<div class="cursor eqLogicAction logoSecondary" data-action="gotoPluginConf">
 				<i class="fas fa-wrench"></i>
 				<br>
 				<span>{{Configuration}}</span>
 			</div>
 		</div>
-		<legend><i class="fas fa-table"></i> {{Mes équipements}}</legend>
+		<legend><i class="fas fa-table"></i> {{Mes imprimantes}}</legend>
 		<?php
 		if (count($eqLogics) == 0) {
-			echo '<br><div class="text-center" style="font-size:1.2em;font-weight:bold;">{{Aucun équipement Template trouvé, cliquer sur "Ajouter" pour commencer}}</div>';
+			echo '<br><div class="text-center" style="font-size:1.2em;font-weight:bold;">{{Aucune imprimante trouvée, cliquez sur "Ajouter" pour commencer}}</div>';
 		} else {
 			// Champ de recherche
 			echo '<div class="input-group" style="margin:5px;">';
@@ -42,11 +52,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
 			echo '<div class="eqLogicThumbnailContainer">';
 			foreach ($eqLogics as $eqLogic) {
 				$opacity = ($eqLogic->getIsEnable()) ? '' : 'disableCard';
-				echo '<div class="eqLogicDisplayCard cursor '.$opacity.'" data-eqLogic_id="' . $eqLogic->getId() . '">';
+				$definition = $eqLogic->getMachineDefinition();
+				echo '<div class="eqLogicDisplayCard cursor ' . $opacity . '" data-eqLogic_id="' . $eqLogic->getId() . '">';
 				echo '<img src="' . $eqLogic->getImage() . '"/>';
 				echo '<br>';
 				echo '<span class="name">' . $eqLogic->getHumanName(true, true) . '</span>';
 				echo '<span class="hiddenAsCard displayTableRight hidden">';
+				echo '<span class="label label-info">' . htmlspecialchars(isset($definition['label']) ? $definition['label'] : $eqLogic->getMachineTypeId()) . '</span> ';
 				echo ($eqLogic->getIsVisible() == 1) ? '<i class="fas fa-eye" title="{{Equipement visible}}"></i>' : '<i class="fas fa-eye-slash" title="{{Equipement non visible}}"></i>';
 				echo '</span>';
 				echo '</div>';
@@ -63,7 +75,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 			<span class="input-group-btn">
 				<!-- Les balises <a></a> sont volontairement fermées à la ligne suivante pour éviter les espaces entre les boutons. Ne pas modifier -->
 				<a class="btn btn-sm btn-default eqLogicAction roundedLeft" data-action="configure"><i class="fas fa-cogs"></i><span class="hidden-xs"> {{Configuration avancée}}</span>
-				</a><a class="btn btn-sm btn-default eqLogicAction" data-action="copy"><i class="fas fa-copy"></i><span class="hidden-xs">  {{Dupliquer}}</span>
+				</a><a class="btn btn-sm btn-default eqLogicAction" data-action="copy"><i class="fas fa-copy"></i><span class="hidden-xs"> {{Dupliquer}}</span>
 				</a><a class="btn btn-sm btn-success eqLogicAction" data-action="save"><i class="fas fa-check-circle"></i> {{Sauvegarder}}
 				</a><a class="btn btn-sm btn-danger eqLogicAction roundedRight" data-action="remove"><i class="fas fa-minus-circle"></i> {{Supprimer}}
 				</a>
@@ -78,8 +90,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
 		<div class="tab-content">
 			<!-- Onglet de configuration de l'équipement -->
 			<div role="tabpanel" class="tab-pane active" id="eqlogictab">
-				<!-- Partie gauche de l'onglet "Equipements" -->
-				<!-- Paramètres généraux et spécifiques de l'équipement -->
 				<form class="form-horizontal">
 					<fieldset>
 						<div class="col-lg-6">
@@ -92,7 +102,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label" >{{Objet parent}}</label>
+								<label class="col-sm-4 control-label">{{Objet parent}}</label>
 								<div class="col-sm-6">
 									<select id="sel_object" class="eqLogicAttr form-control" data-l1key="object_id">
 										<option value="">{{Aucun}}</option>
@@ -126,58 +136,51 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</div>
 							</div>
 
-							<legend><i class="fas fa-cogs"></i> {{Paramètres spécifiques}}</legend>
+							<legend><i class="fas fa-cogs"></i> {{Paramètres de l'imprimante}}</legend>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{type de machine}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez le type de machine : A200-300 / U1(clipper)}}"></i></sup>
+								<label class="col-sm-4 control-label">{{Type de machine}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Choisi à la création de l'équipement, il ne peut plus être modifié. Créez un nouvel équipement pour un autre type de machine.}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
-									<select type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="typemachine" placeholder="{{A200-300 / U1(clipper)}}">
-										<option value="A200-300">A200-300</option>
-										<option value="U1(clipper)">U1(clipper)</option>
+									<select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="typemachine" disabled>
+										<?php
+										foreach ($machineTypes as $typeId => $machineType) {
+											echo '<option value="' . $typeId . '">' . htmlspecialchars($machineType['label']) . '</option>';
+										}
+										?>
 									</select>
-									<!-- <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="typemachine" placeholder="{{A200-300 / U1(clipper)}}"> -->
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{ip snapmaker}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez l'ip de l'imprimante snapmaker}}"></i></sup>
+								<label class="col-sm-4 control-label">{{Adresse IP}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Adresse IP (ou nom d'hôte) de l'imprimante sur le réseau local}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
-									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="adresseip">
+									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="adresseip" placeholder="192.168.1.50">
 								</div>
 							</div>
-							<div class="form-group">
-								<label class="col-sm-4 control-label">{{port daemon}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez un port libre pour le daemon}}"></i></sup>
+							<div class="form-group snapmakerToken">
+								<label class="col-sm-4 control-label">{{Jeton}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Obtenu automatiquement à la première connexion (validation sur l'écran de l'imprimante). Réinitialisez-le puis sauvegardez pour demander une nouvelle autorisation.}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
-									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="socketport" placeholder="{{12100 ne pas utiliser le même pour pour plusieurs machines}}">
-								</div>
-							</div>
-							<div class="form-group">
-								<label class="col-sm-4 control-label">{{cycle}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{temps de pause du daemon entre chaque verification de commande}}"></i></sup>
-								</label>
-								<div class="col-sm-6">
-									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="cycle" placeholder="{{0.3 a 1}}">
-								</div>
-							</div>
-							<div class="form-group">
-								<label class="col-sm-4 control-label">{{token}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{token utiliser pour se connecter a la snapmaker}}"></i></sup>
-								</label>
-								<div class="col-sm-6">
-									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="tokenapihttp" disabled>
-								</div>
-							</div>
-							<div class="form-group">
-								<label class="col-sm-4 control-label">{{status prise externe alimentation}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{retour de status de la prise d'alimentation de la snapmaker}}"></i></sup>
-								</label>
-								<div class="col-sm-7">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control tooltips roundedLeft" data-l1key="configuration" data-l2key="statusalim" data-concat="1"/>
+										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="tokenapihttp" readonly>
+										<span class="input-group-btn">
+											<a class="btn btn-default roundedRight" id="bt_snapmakerResetToken" title="{{Réinitialiser le jeton}}"><i class="fas fa-eraser"></i></a>
+										</span>
+									</div>
+								</div>
+							</div>
+
+							<legend><i class="fas fa-plug"></i> {{Alimentation externe (optionnel)}}</legend>
+							<div class="form-group">
+								<label class="col-sm-4 control-label">{{Etat de la prise}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Commande info (0 ou 1) donnant l'état de la prise qui alimente l'imprimante}}"></i></sup>
+								</label>
+								<div class="col-sm-6">
+									<div class="input-group">
+										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="statusalim">
 										<span class="input-group-btn">
 											<a class="btn btn-default listCmdInfo roundedRight"><i class="fas fa-list-alt"></i></a>
 										</span>
@@ -185,12 +188,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{commande "on" prise externe alimentation}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{bouton 'on' de la prise d'alimentation de la snapmaker}}"></i></sup>
-								</label>
-								<div class="col-sm-7">
+								<label class="col-sm-4 control-label">{{Commande "on" de la prise}}</label>
+								<div class="col-sm-6">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control tooltips roundedLeft" data-l1key="configuration" data-l2key="onalim" data-concat="1"/>
+										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="onalim">
 										<span class="input-group-btn">
 											<a class="btn btn-default listCmdAction roundedRight"><i class="fas fa-list-alt"></i></a>
 										</span>
@@ -198,30 +199,34 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{commande "off" prise externe alimentation}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{bouton 'off' de la prise d'alimentation de la snapmaker}}"></i></sup>
+								<label class="col-sm-4 control-label">{{Commande "off" de la prise}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Utilisée aussi par l'arrêt automatique en fin d'impression}}"></i></sup>
 								</label>
-								<div class="col-sm-7">
+								<div class="col-sm-6">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control tooltips roundedLeft" data-l1key="configuration" data-l2key="offalim" data-concat="1"/>
+										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="offalim">
 										<span class="input-group-btn">
 											<a class="btn btn-default listCmdAction roundedRight"><i class="fas fa-list-alt"></i></a>
 										</span>
 									</div>
 								</div>
 							</div>
-							<!-- Exemple de champ de saisie du cron d'auto-actualisation avec assistant -->
-							<!-- La fonction cron de la classe du plugin doit contenir le code prévu pour que ce champ soit fonctionnel -->
 						</div>
 
 						<!-- Partie droite de l'onglet "Équipement" -->
-						<!-- Affiche un champ de commentaire par défaut mais vous pouvez y mettre ce que vous voulez -->
 						<div class="col-lg-6">
 							<legend><i class="fas fa-info"></i> {{Informations}}</legend>
 							<div class="form-group">
 								<label class="col-sm-4 control-label">{{Description}}</label>
 								<div class="col-sm-6">
 									<textarea class="form-control eqLogicAttr autogrow" data-l1key="comment"></textarea>
+								</div>
+							</div>
+							<div class="form-group">
+								<div class="col-sm-10 col-sm-offset-1">
+									<div class="alert alert-info">
+										{{Le port et le cycle du démon sont communs à toutes les imprimantes : ils se règlent dans la configuration du plugin.}}
+									</div>
 								</div>
 							</div>
 						</div>
@@ -256,6 +261,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
 </div><!-- /.row row-overflow -->
 
 <!-- Inclusion du fichier javascript du plugin (dossier, nom_du_fichier, extension_du_fichier, id_du_plugin) -->
-<?php include_file('desktop', 'snapmaker', 'js', 'snapmaker');?>
+<?php include_file('desktop', 'snapmaker', 'js', 'snapmaker'); ?>
 <!-- Inclusion du fichier javascript du core - NE PAS MODIFIER NI SUPPRIMER -->
-<?php include_file('core', 'plugin.template', 'js');?>
+<?php include_file('core', 'plugin.template', 'js'); ?>

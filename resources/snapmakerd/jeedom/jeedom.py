@@ -23,7 +23,10 @@ try:
     from collections.abc import Mapping
 except ImportError:
     from collections import Mapping
-import serial
+try:
+	import serial
+except ImportError:  # uniquement nécessaire pour jeedom_serial
+	serial = None
 import os
 from os.path import join
 import socket
@@ -32,7 +35,10 @@ import socketserver
 from socketserver import (TCPServer, StreamRequestHandler)
 import signal
 import unicodedata
-import pyudev
+try:
+	import pyudev
+except ImportError:  # uniquement nécessaire pour jeedom_utils.find_tty_usb
+	pyudev = None
 
 # ------------------------------------------------------------------------------
 
@@ -43,6 +49,7 @@ class jeedom_com():
 		self.cycle = cycle
 		self.retry = retry
 		self.changes = {}
+		self._changes_lock = threading.Lock()
 		if cycle > 0 :
 			self.send_changes_async()
 		logging.info('Init request module v%s', requests.__version__)
@@ -54,10 +61,12 @@ class jeedom_com():
 				resend_changes.start()
 				return
 			start_time = datetime.datetime.now()
-			changes = self.changes
-			self.changes = {}
+			with self._changes_lock:
+				changes = self.changes
+				self.changes = {}
 			logging.info('Send to jeedom: %s', changes)
 			i=0
+			r = None
 			while i < self.retry:
 				try:
 					r = requests.post(self.url + '?apikey=' + self.apikey, json=changes, timeout=(0.5, 120), verify=False)
@@ -66,7 +75,9 @@ class jeedom_com():
 				except Exception as error:
 					logging.error('Error on send request to jeedom %s retry : %i/%i', error, i, self.retry)
 				i = i + 1
-			if r.status_code != requests.codes.ok:
+			if r is None:
+				logging.error('Error on send request to jeedom, changes lost')
+			elif r.status_code != requests.codes.ok:
 				logging.error('Error on send request to jeedom, return code %i', r.status_code)
 			dt = datetime.datetime.now() - start_time
 			ms = (dt.days * 24 * 60 * 60 + dt.seconds) * 1000 + dt.microseconds / 1000.0
@@ -95,12 +106,14 @@ class jeedom_com():
 			if self.cycle <= 0:
 				self.send_change_immediate(changes)
 			else:
-				self.merge_dict(self.changes,changes)
+				with self._changes_lock:
+					self.merge_dict(self.changes,changes)
 		else:
 			if self.cycle <= 0:
 				self.send_change_immediate({key:value})
 			else:
-				self.changes[key] = value
+				with self._changes_lock:
+					self.changes[key] = value
 
 	def send_change_immediate(self,change):
 		threading.Thread( target=self.thread_change,args=(change,)).start()
@@ -133,12 +146,12 @@ class jeedom_com():
 
 	def test(self):
 		try:
-			response = requests.get(self.url + '?apikey=' + self.apikey, verify=False)
+			response = requests.get(self.url + '?apikey=' + self.apikey, verify=False, timeout=10)
 			if response.status_code != requests.codes.ok:
-				logging.error('Callback error: %s %s. Please check your network configuration page', response.status.code, response.status.message)
+				logging.error('Callback error: %s %s. Please check your network configuration page', response.status_code, response.reason)
 				return False
 		except Exception as e:
-			logging.error('Callback result as a unknown error: %s. Please check your network configuration page', e.message)
+			logging.error('Callback result as a unknown error: %s. Please check your network configuration page', e)
 			return False
 		return True
 
