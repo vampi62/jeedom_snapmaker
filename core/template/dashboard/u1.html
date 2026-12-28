@@ -1,12 +1,12 @@
-<div class="eqLogic eqLogic-widget allowResize snapmaker-widget #custom_layout# #eqLogic_class# #class# #category#"
+<div class="eqLogic eqLogic-widget text-center allowResize snapmaker-widget #custom_layout# #eqLogic_class# #class# #category#"
 	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
 	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
 	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-sm-panel="menu">
 	<!-- Widget Snapmaker U1 : 4 têtes (changeur d'outils), Klipper / Moonraker -->
 	<span class="statusCmd"></span>
 	<div class="widget-name">
+		<span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#" data-sm-exec="refresh" title="{{Rafraîchir la liste des fichiers}}"><i class="fas fa-sync"></i></span>
 		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
-		<span class="pull-right cursor" data-sm-exec="refresh" title="{{Rafraîchir la liste des fichiers}}"><i class="fas fa-sync"></i></span>
 	</div>
 	#part:core#
 	<style>
@@ -120,55 +120,5 @@
 			#part:axes#
 		</div>
 	</div>
-	<script>
-		(function () {
-			'use strict';
-			var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
-			if (!sm) {
-				return;
-			}
-			sm.flag('extruder', '1'); // E : tête active
-			sm.flag('dual', '0');
-			sm.flag('rotary', '0');
-			sm.flag('klippy', '');
-
-			function updateAxes() {
-				// Klipper accepte les déplacements imprimante au repos ou en pause
-				var status = String(sm.state.printStatus || '').toUpperCase();
-				var axes = String(sm.state.statusconnect) === '1' && status !== 'RUNNING';
-				sm.flag('axes', axes ? '1' : '0');
-				var root = sm.root();
-				if (!axes && root && root.getAttribute('data-sm-panel') === 'axes') {
-					sm.flag('panel', 'menu');
-				}
-			}
-			sm.on('statusconnect', updateAxes);
-			sm.on('printStatus', updateAxes);
-			sm.on('klippyState', function (value) {
-				sm.flag('klippy', String(value || ''));
-			});
-			sm.on('activeExtruder', function (value) {
-				sm.qa('.sm-tool').forEach(function (element) {
-					element.classList.toggle('sm-tool-active', element.getAttribute('data-sm-toolhead') === String(parseInt(value, 10)));
-				});
-			});
-			[1, 2, 3, 4].forEach(function (index) {
-				sm.on('filamentColor' + index, function (value) {
-					sm.qa('[data-sm-color="filamentColor' + index + '"]').forEach(function (element) {
-						element.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(String(value)) ? String(value) : 'transparent';
-					});
-				});
-				sm.on('filamentDetected' + index, function (value) {
-					var tool = sm.q('.sm-tool[data-sm-toolhead="' + index + '"]');
-					if (tool) {
-						tool.classList.toggle('sm-no-filament', String(value) !== '' && !sm.truthy(value));
-					}
-				});
-			});
-			sm.isFileCompatible = function (file) {
-				return /\.gcode$/i.test(String(file.name || ''));
-			};
-		})();
-	</script>
 	#part:footer#
 </div>

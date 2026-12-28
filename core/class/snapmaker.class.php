@@ -39,7 +39,8 @@ class snapmaker extends eqLogic {
   /**
    * Types de machine disponibles, lus dans core/config/machines/<type>.json.
    * Ajouter un type = ajouter ce fichier, un template de widget
-   * (core/template/dashboard/<widget>.html) et une classe dans le démon
+   * (core/template/dashboard/<widget>.html, avec au besoin son initialisation dans
+   * snapmaker.js) et une classe dans le démon
    * (resources/snapmakerd/machines/).
    *
    * Les textes des fichiers de définition (label, description, noms des commandes)
@@ -745,6 +746,19 @@ class snapmaker extends eqLogic {
     );
   }
 
+  /**
+   * Adresse du contrôleur JS du widget, servi par le core comme les autres JS de plugin.
+   * L'empreinte du fichier dans l'adresse renouvelle le cache du navigateur après une mise à jour.
+   */
+  private static function getWidgetScriptUrl($_version) {
+    $file = 'plugins/' . __CLASS__ . '/core/template/' . $_version . '/' . __CLASS__ . '.js';
+    $path = __DIR__ . '/../template/' . $_version . '/' . __CLASS__ . '.js';
+    if (!file_exists($path)) {
+      return '';
+    }
+    return 'core/php/getResource.php?file=' . $file . '&md5=' . md5_file($path) . '&lang=' . translate::getLanguage();
+  }
+
   public function toHtml($_version = 'dashboard') {
     $replace = $this->preToHtml($_version);
     if (!is_array($replace)) {
@@ -755,6 +769,7 @@ class snapmaker extends eqLogic {
     // template vide (version mobile...) : template_replace bascule sur le rendu standard du core
     $template = self::loadWidgetTemplate($version, isset($definition['widget']) ? $definition['widget'] : '');
     $replace['#eqLogic_class#'] = 'eqLogic_layout_default';
+    $replace['#sm_js#'] = self::getWidgetScriptUrl($version);
     $replace['#machine_label#'] = htmlspecialchars(isset($definition['label']) ? $definition['label'] : $this->getMachineTypeId(), ENT_QUOTES, 'UTF-8');
     $replace['#file_accept#'] = implode(',', $this->getFileExtensions());
     // en dernier : le contenu des données n'est plus modifié par les autres remplacements

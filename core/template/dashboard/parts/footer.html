@@ -1,16 +1,22 @@
-<!-- Fragment commun : barre de navigation entre panneaux, puis démarrage du widget.
-     Doit être le dernier élément du template (start() lie tous les éléments). -->
+<!-- Fragment commun : barre de navigation entre panneaux, puis chargement du contrôleur.
+     Doit être le dernier élément du template (le contrôleur lie tous les éléments). -->
 <div class="sm-footer">
 	<i class="fas fa-bars" data-sm-show-panel="menu" title="{{Menu}}"></i>
 	<i class="fas fa-folder-open" data-sm-show-panel="files" title="{{Fichiers}}"></i>
 	<i class="fas fa-arrows-alt sm-if-axes" data-sm-show-panel="axes" title="{{Axes}}"></i>
 </div>
 <script>
+	/* Le contrôleur (snapmaker.js) est chargé une seule fois par page : il initialise ensuite
+	   chaque nouvel affichage du widget sans être retéléchargé ni recompilé */
 	(function () {
-		'use strict';
-		var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
-		if (sm) {
-			sm.start();
+		if (window.snapmakerWidget) {
+			window.snapmakerWidget.init();
+		} else if (!document.querySelector('script[data-snapmaker]')) {
+			var script = document.createElement('script');
+			script.src = '#sm_js#';
+			script.setAttribute('data-snapmaker', '');
+			script.onerror = function () { script.remove(); };
+			document.head.appendChild(script);
 		}
 	})();
 </script>

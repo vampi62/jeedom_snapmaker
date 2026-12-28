@@ -1,12 +1,12 @@
-<div class="eqLogic eqLogic-widget allowResize snapmaker-widget #custom_layout# #eqLogic_class# #class# #category#"
+<div class="eqLogic eqLogic-widget text-center allowResize snapmaker-widget #custom_layout# #eqLogic_class# #class# #category#"
 	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
 	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
 	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-sm-panel="menu">
 	<!-- Widget Snapmaker 2.0 (série A) : modules impression 3D (1 ou 2 buses), laser, CNC, caisson -->
 	<span class="statusCmd"></span>
 	<div class="widget-name">
+		<span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#" data-sm-exec="refresh" title="{{Rafraîchir la liste des fichiers}}"><i class="fas fa-sync"></i></span>
 		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
-		<span class="pull-right cursor" data-sm-exec="refresh" title="{{Rafraîchir la liste des fichiers}}"><i class="fas fa-sync"></i></span>
 	</div>
 	#part:core#
 	<style>
@@ -160,102 +160,5 @@
 			</div>
 		</div>
 	</div>
-	<script>
-		(function () {
-			'use strict';
-			var sm = window.snapmakerWidgets && window.snapmakerWidgets['#uid#'];
-			if (!sm) {
-				return;
-			}
-			// headType renvoyé par l'imprimante => famille d'outil
-			var TOOLS = {'1': '3dp', '2': 'cnc', '3': 'laser', '4': 'laser', '5': '3dp2', '6': 'laser', '7': 'laser'};
-			function tool() {
-				return TOOLS[String(sm.state.headType)] || '';
-			}
-			function updateFlags() {
-				var current = tool();
-				sm.flag('tool', current);
-				sm.flag('extruder', current === '3dp' ? '1' : '0');
-				sm.flag('dual', current === '3dp2' ? '1' : '0');
-				sm.flag('rotary', sm.truthy(sm.state.rotaryModule) ? '1' : '0');
-				sm.flag('enclosure', (sm.truthy(sm.state.hasEnclosure) || sm.truthy(sm.state.enclosure)) ? '1' : '0');
-				// déplacements manuels uniquement imprimante connectée et au repos
-				var axes = String(sm.state.statusconnect) === '1' && String(sm.state.printStatus || '').toUpperCase() === 'IDLE';
-				sm.flag('axes', axes ? '1' : '0');
-				var root = sm.root();
-				if (!axes && root && root.getAttribute('data-sm-panel') === 'axes') {
-					sm.flag('panel', 'menu');
-				}
-			}
-			['headType', 'rotaryModule', 'hasEnclosure', 'enclosure', 'statusconnect', 'printStatus'].forEach(function (logicalId) {
-				sm.on(logicalId, updateFlags);
-			});
-			sm.flag('resume', '1');
-
-			// "pause si porte ouverte" : isDoorEnabled (caisson) ou stopIfEnclosureDoorOpen (état)
-			function updateDoorPause() {
-				var value = sm.state.isDoorEnabled;
-				if (value === undefined || value === null || value === '') {
-					value = sm.state.stopIfEnclosureDoorOpen;
-				}
-				sm.set('_doorPause', value);
-			}
-			sm.on('isDoorEnabled', updateDoorPause);
-			sm.on('stopIfEnclosureDoorOpen', updateDoorPause);
-
-			/* Compatibilité d'un fichier (en-tête Luban) avec l'outil monté */
-			sm.isFileCompatible = function (file) {
-				var type = String(file.type || 'unknown').toLowerCase();
-				var toolHead = String(file.tool || 'unknown');
-				var current = tool();
-				var rotaryOk = (file.rotate === undefined || file.rotate === 'unknown' || sm.truthy(file.rotate) === sm.truthy(sm.state.rotaryModule));
-				if (type === '3dp') {
-					if (toolHead === 'dualExtruderToolheadForSM2') {
-						return current === '3dp2';
-					}
-					return toolHead === 'unknown' || current === '3dp' || current === '3dp2';
-				}
-				if (type === 'laser' || type === 'cnc') {
-					return current === type ? rotaryOk : toolHead === 'unknown';
-				}
-				return true;
-			};
-			/* Reprise : fichier de la dernière impression 3D, interrompue, imprimante déconnectée */
-			sm.canResume = function (file) {
-				var printFile = file.tool === 'singleExtruderToolheadForSM2' || file.tool === 'dualExtruderToolheadForSM2';
-				return printFile && String(sm.state.statusconnect) !== '1' && file.name === sm.state.fileName &&
-					(parseFloat(sm.state.progress) || 0) < 1 && (parseInt(sm.state.currentLine, 10) || 0) > 0;
-			};
-
-			sm.ready(function () {
-				var range = sm.q('.sm-power-range');
-				range.addEventListener('input', function () {
-					sm.q('.sm-power-value').textContent = range.value;
-				});
-				sm.q('.sm-power-apply').addEventListener('click', function () {
-					if (tool() === 'laser') {
-						sm.gcode('M3 P' + range.value + ' S' + Math.round(range.value * 2.55));
-					} else if (tool() === 'cnc') {
-						sm.gcode('M3 P' + range.value);
-					}
-				});
-				sm.q('.sm-power-stop').addEventListener('click', function () {
-					sm.gcode('M5');
-				});
-				sm.qa('[data-sm-origin-set]').forEach(function (button) {
-					button.addEventListener('click', function () {
-						var axis = button.getAttribute('data-sm-origin-set');
-						sm.gcode(['G90', axis === 'home' ? 'G92 X0 Y0 Z0 B0' : 'G92 ' + axis + '0']);
-					});
-				});
-				sm.qa('[data-sm-origin-go]').forEach(function (button) {
-					button.addEventListener('click', function () {
-						var axis = button.getAttribute('data-sm-origin-go');
-						sm.gcode(['G90', (axis === 'home' ? 'G0 X0 Y0 Z0 B0' : 'G0 ' + axis + '0') + ' F' + sm.jogSpeed()]);
-					});
-				});
-			});
-		})();
-	</script>
 	#part:footer#
 </div>
