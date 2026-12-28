@@ -1,0 +1,45 @@
+<!-- Fragment commun : panneau des fichiers stockés sur Jeedom.
+     Points d'extension (définis par le type de machine dans ../snapmaker.js) :
+       sm.isFileCompatible(file) : le fichier peut-il être lancé sur la machine ?
+       sm.canResume(file)        : la reprise d'impression est-elle possible ? -->
+<style>
+	.snapmaker-widget[data-sm-panel="files"] .sm-panel-files { display: flex; flex-direction: column; height: 100%; }
+	.snapmaker-widget .sm-panel-files .sm-files-table { flex: 1 1 auto; min-height: 60px; overflow: auto; }
+	.snapmaker-widget .sm-panel-files .sm-files-table thead th { position: sticky; top: 0; z-index: 1; background: var(--el-defaultColor); }
+	.snapmaker-widget .sm-panel-files .btn[disabled] { pointer-events: none; }
+	.snapmaker-widget:not([data-sm-resume="1"]) .sm-if-resume { display: none !important; }
+</style>
+<div class="sm-panel sm-panel-files">
+	<div><strong>{{FICHIERS}}</strong></div>
+	<div class="sm-files-table">
+		<table class="table table-condensed table-bordered table-striped sm-filelist">
+			<thead>
+				<tr><th>{{Nom}}</th><th>{{Taille}}</th><th>{{Date}}</th><th>{{Type}}</th></tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+	</div>
+	<div class="sm-file-details">
+		<div><span class="sm-label">{{Nom :}}</span> <strong data-sm-file="name"></strong></div>
+		<div><span class="sm-label">{{Taille :}}</span> <strong data-sm-file="size"></strong></div>
+		<div><span class="sm-label">{{Ajouté le :}}</span> <strong data-sm-file="date"></strong></div>
+		<div><span class="sm-label">{{Durée estimée :}}</span> <strong data-sm-file="time"></strong></div>
+		<div><span class="sm-label">{{Lignes :}}</span> <strong data-sm-file="lines"></strong></div>
+		<div><span class="sm-label">{{Type :}}</span> <strong data-sm-file="type"></strong></div>
+		<div><span class="sm-label">{{Outil :}}</span> <strong data-sm-file="tool"></strong></div>
+		<div><span class="sm-label">{{Axe rotatif :}}</span> <strong data-sm-file="rotate"></strong></div>
+	</div>
+	<div class="sm-row">
+		<a class="btn btn-sm btn-default sm-if-resume sm-file-resume" disabled><i class="fas fa-redo"></i> {{Reprise}}</a>
+		<a class="btn btn-sm btn-success sm-file-start" disabled><i class="fas fa-play"></i> {{Démarrer}}</a>
+		<a class="btn btn-sm btn-default sm-file-send" disabled><i class="fas fa-upload"></i> {{Envoyer à l'imprimante}}</a>
+		<a class="btn btn-sm btn-default sm-file-download" disabled><i class="fas fa-download"></i> {{Télécharger}}</a>
+		<a class="btn btn-sm btn-danger sm-file-delete" disabled><i class="fas fa-trash"></i> {{Supprimer}}</a>
+	</div>
+	<div class="sm-row">
+		<span class="btn btn-sm btn-default btn-file">
+			<i class="fas fa-cloud-upload-alt"></i> {{Ajouter un fichier}}<input class="sm-upload" type="file" name="file" accept="#file_accept#">
+		</span>
+		<span class="label label-warning sm-msg sm-transfer-msg"></span>
+	</div>
+</div>

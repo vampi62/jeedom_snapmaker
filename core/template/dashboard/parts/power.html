@@ -1,0 +1,19 @@
+<!-- Fragment commun : alimentation externe (prise connectée) et arrêt automatique -->
+<div class="sm-section sm-if-power">
+	<div class="sm-section-title">{{ALIMENTATION}}</div>
+	<div class="sm-section-body">
+		<div class="sm-row sm-toggle sm-power" data-sm-toggle="_power">
+			<span class="sm-label">{{Prise :}}</span>
+			<span class="sm-off sm-power-state"><i class="fas fa-times"></i></span>
+			<span class="sm-on sm-power-state"><i class="icon jeedom-prise"></i></span>
+			<a class="btn btn-xs btn-default sm-off sm-power-on">{{Alimenter}}</a>
+			<a class="btn btn-xs btn-default sm-on sm-power-off">{{Couper}}</a>
+		</div>
+		<div class="sm-row sm-toggle sm-if-connected sm-if-job" data-sm-toggle="autoshutdown" data-sm-on="setautoshutdown" data-sm-off="unsetautoshutdown">
+			<span class="sm-label">{{Arrêt automatique en fin de travail :}}</span>
+			<span class="sm-off"><i class="fas fa-times"></i></span>
+			<span class="sm-on"><i class="fas fa-stopwatch"></i></span>
+			<a class="btn btn-xs btn-default sm-toggle-btn"><span class="sm-off">{{Activer}}</span><span class="sm-on">{{Désactiver}}</span></a>
+		</div>
+	</div>
+</div>

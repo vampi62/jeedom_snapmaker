@@ -2,349 +2,234 @@
 #
 # Jeedom is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
+# the Free Software Foundation, either version 2 of the License, or
 # (at your option) any later version.
-# 
+#
 # Jeedom is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
-# 
+#
 # You should have received a copy of the GNU General Public License
 # along with Jeedom. If not, see <http://www.gnu.org/licenses/>.
 
-import shared
-import logging
-import string
-import sys
-import os
-import time
-import datetime
-import traceback
-import re
-import signal
-from optparse import OptionParser
-from os.path import join
-import json
+"""Démon du plugin snapmaker.
+
+Un seul processus et un seul port socket pour toutes les imprimantes.
+Chaque imprimante dispose de ses propres threads (voir machines/base.py) :
+une opération longue sur une imprimante ne bloque jamais les autres.
+
+Messages reçus de Jeedom (une ligne JSON par connexion sur le socket) :
+    {"apikey": "...", "cmd": "printer_add", "id": "12", "config": {...}}
+    {"apikey": "...", "cmd": "printer_remove", "id": "12"}
+    {"apikey": "...", "cmd": "connect" | "disconnect", "id": "12"}
+    {"apikey": "...", "cmd": "<commande>", "id": "12", "value": ..., "params": {...}}
+
+Messages envoyés à Jeedom (core/php/snapmaker.inc.php) :
+    {"daemonStarted": "1"}                       -> Jeedom renvoie la liste des imprimantes
+    {"devices": {"12": {"<logicalId>": valeur}}} -> mise à jour des commandes info
+"""
+
 import argparse
+import json
+import logging
+import os
+import queue
+import signal
+import sys
+import threading
 import time
-import requests
-from requests.exceptions import ConnectTimeout
-import subprocess
+import traceback
 
 try:
-	from jeedom.jeedom import *
-except ImportError as e:
-	print("Error: importing module jeedom.jeedom " + str(e))
-	sys.exit(1)
+    from jeedom.jeedom import JEEDOM_SOCKET_MESSAGE, jeedom_com, jeedom_socket, jeedom_utils
+except ImportError as error:
+    print('Error: importing module jeedom.jeedom ' + str(error))
+    sys.exit(1)
 
-def ping(host):
-    is_up = False
-    with open(os.devnull, 'w') as DEVNULL:
+from machines import MACHINE_CLASSES
+
+LOG_FORMAT = '[%(asctime)s][%(levelname)s] : %(message)s'
+
+
+class Daemon:
+    def __init__(self, args):
+        self.apikey = args.apikey or ''
+        self.callback = args.callback or ''
+        self.cycle = float(args.cycle or 0.5)
+        self.socket_port = int(args.socketport)
+        self.socket_host = 'localhost'
+        self.pidfile = args.pid or '/tmp/snapmakerd.pid'
+        self.machines = {}
+        self.lock = threading.Lock()
+        self.com = None
+        self.socket = None
+        self.stopping = threading.Event()
+
+    # ------------------------------------------------------------------
+    # Démarrage / arrêt
+    # ------------------------------------------------------------------
+
+    def run(self):
+        jeedom_utils.write_pid(str(self.pidfile))
+        self.com = jeedom_com(apikey=self.apikey, url=self.callback, cycle=self.cycle)
+        if not self.com.test():
+            logging.error('Network communication issues. Please fix your Jeedom network configuration.')
+            self.shutdown(1)
+        self.socket = jeedom_socket(port=self.socket_port, address=self.socket_host)
+        self.socket.open()
+        threading.Thread(target=self._dispatch_loop, name='dispatch', daemon=True).start()
+        logging.info('Démon prêt, écoute sur %s:%s', self.socket_host, self.socket_port)
+        # Jeedom répond en envoyant la configuration de chaque imprimante active.
+        self.com.send_change_immediate({'daemonStarted': '1'})
+        while not self.stopping.is_set():
+            time.sleep(0.5)
+
+    def shutdown(self, code=0):
+        if self.stopping.is_set():
+            return
+        self.stopping.set()
+        logging.info('Arrêt du démon')
+        with self.lock:
+            machines = list(self.machines.values())
+            self.machines = {}
+        threads = [threading.Thread(target=machine.stop, kwargs={'timeout': 4}) for machine in machines]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(5)
+        if machines and self.com is not None:
+            try:
+                # Envoi synchrone : le processus s'arrête juste après.
+                self.com.thread_change({'devices': {m.eq_id: {'statusconnect': '0'} for m in machines}})
+            except Exception as error:
+                logging.debug('Impossible de notifier Jeedom : %s', error)
         try:
-            response = subprocess.check_call(['ping', '-c', '1', host],stdout=DEVNULL,stderr=DEVNULL)
-            is_up = True
-        except subprocess.CalledProcessError:
-            response = None
-            is_up = False
-    return is_up
+            os.remove(self.pidfile)
+        except OSError:
+            pass
+        try:
+            if self.socket is not None:
+                self.socket.close()
+        except Exception:
+            pass
+        logging.info('Exit %s', code)
+        sys.stdout.flush()
+        os._exit(code)
 
-def read_socket(name):
-	global JEEDOM_SOCKET_MESSAGE
-	while 1:
-		if not JEEDOM_SOCKET_MESSAGE.empty():
-			logging.debug("Message received in socket JEEDOM_SOCKET_MESSAGE")
-			message = json.loads(JEEDOM_SOCKET_MESSAGE.get())
-			if message['apikey'] != shared.apikey:
-				logging.error("Invalid apikey from socket : " + str(message))
-				return
-			try:
-				payload={}
-				headers = {'Accept': 'application/json'}
-				printerreturnjson = {}
-				if message['cmd'] == 'connect':
-					shared.connect_to_printer = True
-				elif message['cmd'] == 'disconnect':
-					shared.connect_to_printer = False
-				elif shared.printerconnected:
-					if message['cmd'] == 'settempnozzle':
-						payload = {'token': shared.token,"nozzleTemp": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/override_nozzle_temperature', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'settempbed':
-						payload = {'token': shared.token,"heatedBedTemp": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/override_bed_temperature', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setspeed':
-						payload = {'token': shared.token,"workSpeed": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/override_work_speed', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setzoffset':
-						payload = {'token': shared.token,"zOffset": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/override_z_offset', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'pause':
-						payload = {'token': shared.token}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/pause_print', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'startprintfile':
-						filename = message['value']
-						filenotsupported = False
-						if filename[-6:] == ".gcode":
-							payload = {'token': shared.token, 'type': '3DP'}
-						elif filename[-3:] == ".nc":
-							payload = {'token': shared.token, 'type': 'Laser'}
-						elif filename[-4:] == ".cnc":
-							payload = {'token': shared.token, 'type': 'CNC'}
-						else:
-							printerreturnjson['returnstatus'] = message['cmd'] + " : 2"#file format not supported
-							filenotsupported = True
-						if not filenotsupported:
-							if os.path.isfile(filename):
-								file = open(filename, 'rb')
-								printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/prepare_print', data=payload, files={'file': (filename, file)}, timeout=180)
-								logging.debug("code : "+str(printerreturn.status_code))
-								if printerreturn.status_code == 200:
-									printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/start_print', headers=headers, data=payload, timeout=5)
-							else:
-								printerreturnjson['returnstatus'] = message['cmd'] + " : 1"#file not found
-					elif message['cmd'] == 'sendfile':
-						filename = message['value']
-						payload = {'token': shared.token}
-						if os.path.isfile(filename):
-							file = open(filename, 'rb')
-							printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/upload', data=payload,files={'file': (filename, file)}, timeout=180)
-							logging.debug("code : "+str(printerreturn.status_code))
-						else:
-							printerreturnjson['returnstatus'] = message['cmd'] + " : 1"#file not found
-					elif message['cmd'] == 'stop':
-						payload = {'token': shared.token}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/stop_print', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'resume':
-						payload = {'token': shared.token}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/resume_print', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'reload':
-						payload = {'token': shared.token}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/filament_load', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'unload':
-						payload = {'token': shared.token}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/filament_unload', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setpauseifopen':
-						payload = {'token': shared.token,"isDoorEnabled": True}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/enclosure', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'unsetpauseifopen':
-						payload = {'token': shared.token,"isDoorEnabled": False}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/enclosure', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setlight':
-						payload = {'token': shared.token,"led": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/enclosure', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setfan':
-						payload = {'token': shared.token,"fan": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/enclosure', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'execcomande':
-						payload = {'token': shared.token,"code": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/execute_code', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'switchextruder':
-						payload = {'token': shared.token,"active": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/switch_extruder', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setlaserpower':
-						payload = {'token': shared.token,"laserPower": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/override_laser_power', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setpurifier':
-						payload = {'token': shared.token,"switch": True}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/air_purifier_switch', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'unsetpurifier':
-						payload = {'token': shared.token,"switch": False}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/air_purifier_switch', headers=headers, data=payload, timeout=5)
-					elif message['cmd'] == 'setpurifierfan':
-						payload = {'token': shared.token,"fan_speed": message['value']}
-						printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/air_purifier_fan_speed', headers=headers, data=payload, timeout=5)
-					if 'printerreturn' in locals() and isinstance(printerreturn, requests.Response):
-						printerreturnjson['returnstatus'] = message['cmd'] + " : " + str(printerreturn.status_code)
-					else:
-						printerreturnjson['returnstatus'] = message['cmd'] + " : 3" #command not found
-				else:
-					if message['cmd'] == 'updateip': #mise a jour de l'ip de l'imprimante que si pas connecté
-						shared.printer = message['value']
-					else:
-						printerreturnjson['returnstatus'] = message['cmd'] + " : 4"#Printer not connected
-				printerreturnjson["apikey"] = shared.apikey
-				printerreturnjson['device'] = shared.device
-				shared.JEEDOM_COM.send_change_immediate(printerreturnjson)
-			except ConnectTimeout:
-				shared.printerconnected = False
-				logging.error('Printer connexion timeout')
-			except Exception as e:
-				logging.error('Send command to demon error : '+str(e))
-		time.sleep(shared.cycle)
+    # ------------------------------------------------------------------
+    # Messages reçus de Jeedom
+    # ------------------------------------------------------------------
 
-def printer_connexion(name):
-	payload={}
-	headers = {'Accept': 'application/json'}
-	while 1:
-		time.sleep(1)
-		if shared.connect_to_printer:
-			if ping(shared.printer):
-				try:
-					printerconnecthttp = requests.request("POST",'http://'+shared.printer+':8080/api/v1/connect?token=' + shared.token, headers=headers, data=payload, timeout=5)
-					printerconnectjson = json.loads(printerconnecthttp.text)
-					if printerconnecthttp.status_code == 200:
-						printerconnectjson['statusconnect'] = "1"
-						shared.printerconnected = True
-					else:
-						printerconnectjson['statusconnect'] = "0"
-						shared.printerconnected = False
-					printerconnectjson["apikey"] = shared.apikey
-					printerconnectjson['device'] = shared.device
-					if shared.token == "": # si pas de token alors première connexion
-						printerconnectjson['statusconnect'] = "2"
-						temptoken = printerconnectjson["token"]
-						printerconnectjson['token'] = None
-						shared.JEEDOM_COM.send_change_immediate(printerconnectjson)
-						connexioninit = False
-						while shared.connect_to_printer and (not connexioninit):
-							printerstatushttp = requests.request("GET",'http://'+shared.printer+':8080/api/v1/status?token=' + temptoken, headers=headers, data=payload, timeout=5)
-							logging.debug("code : "+str(printerstatushttp.status_code))
-							if printerstatushttp.status_code == 200:
-								printerstatusjson = json.loads(printerstatushttp.text)
-								printerstatusjson["apikey"] = shared.apikey
-								printerstatusjson['device'] = shared.device
-								printerstatusjson['token'] = temptoken
-								printerstatusjson['statusconnect'] = "1"
-								shared.token = temptoken
-								shared.JEEDOM_COM.send_change_immediate(printerstatusjson)
-								connexioninit = True
-							time.sleep(1)
-						if not connexioninit:
-							shared.printerconnected = False
-					else:
-						shared.JEEDOM_COM.send_change_immediate(printerconnectjson)
-					while shared.printerconnected:
-						time.sleep(0.3)
-						printerstatushttp = requests.request("GET",'http://'+shared.printer+':8080/api/v1/status?token=' + shared.token, headers=headers, data=payload, timeout=5)
-						logging.debug("code : "+str(printerstatushttp.status_code))
-						if printerstatushttp.status_code != 204:
-							printerstatusjson = json.loads(printerstatushttp.text)
-							time.sleep(1.1)
-							if printerstatusjson['moduleList']["enclosure"]:
-								printerenclosurehttp = requests.request("GET",'http://'+shared.printer+':8080/api/v1/enclosure?token=' + shared.token, headers=headers, data=payload, timeout=5)
-								printerenclosurejson = json.loads(printerenclosurehttp.text)
-								printerstatusjson["enclosure"] = printerenclosurejson
-							time.sleep(0.8)
-							printerstatusjson["apikey"] = shared.apikey
-							printerstatusjson['device'] = shared.device
-							shared.JEEDOM_COM.send_change_immediate(printerstatusjson)
-						else:
-							time.sleep(0.8)
-						if (printerstatushttp.status_code != 200 and printerstatushttp.status_code != 204) or not shared.connect_to_printer:
-							payload = {'token': shared.token}
-							printerreturn = requests.request("POST",'http://'+shared.printer+':8080/api/v1/disconnect', headers=headers, data=payload, timeout=5)
-							shared.printerconnected = False
-				except ConnectTimeout:
-					shared.printerconnected = False
-					logging.error('Printer connexion timeout')
-				except Exception as e:
-					logging.error('Send command to demon error : ')
-					logging.error('Send command to demon error : '+str(e))
-			shared.connect_to_printer = False
-			shared.JEEDOM_COM.send_change_immediate({'apikey':shared.apikey,'device':shared.device,'statusconnect':'0'})
+    def _dispatch_loop(self):
+        while not self.stopping.is_set():
+            try:
+                raw = JEEDOM_SOCKET_MESSAGE.get(timeout=1)
+            except queue.Empty:
+                continue
+            try:
+                self.handle_message(raw)
+            except Exception:
+                logging.error('Erreur de traitement du message %s\n%s', raw, traceback.format_exc())
+
+    def handle_message(self, raw):
+        message = json.loads(raw)
+        if not isinstance(message, dict) or message.get('apikey') != self.apikey:
+            logging.error('Message refusé (apikey invalide)')
+            return
+        cmd = str(message.get('cmd') or '')
+        eq_id = str(message.get('id') or '')
+        logging.debug('Message reçu : cmd=%s id=%s', cmd, eq_id)
+        if cmd == 'printer_add':
+            self.add_or_update(eq_id, message.get('config') or {})
+            return
+        if cmd == 'printer_remove':
+            self.remove(eq_id)
+            return
+        machine = self.machines.get(eq_id)
+        if machine is None and isinstance(message.get('config'), dict):
+            # Imprimante inconnue (synchronisation perdue) : la commande porte sa configuration.
+            machine = self.add_or_update(eq_id, message['config'])
+        if machine is None:
+            logging.warning('Commande %s pour une imprimante inconnue (id %s)', cmd, eq_id)
+            return
+        if cmd == 'connect':
+            machine.request_connect()
+        elif cmd == 'disconnect':
+            machine.request_disconnect()
+        else:
+            machine.enqueue(cmd, message.get('value'), message.get('params'))
+
+    def add_or_update(self, eq_id, config):
+        machine_type = config.get('type')
+        machine_class = MACHINE_CLASSES.get(machine_type)
+        if not eq_id or machine_class is None:
+            logging.error('Imprimante %s ignorée : type de machine inconnu (%s)', eq_id, machine_type)
+            return None
+        previous = None
+        with self.lock:
+            machine = self.machines.get(eq_id)
+            if machine is not None and machine.TYPE != machine_type:
+                previous = self.machines.pop(eq_id)
+                machine = None
+            created = machine is None
+            if created:
+                machine = machine_class(eq_id, config, self.com)
+                self.machines[eq_id] = machine
+        if previous is not None:
+            previous.stop()
+        if created:
+            machine.start()
+            machine.publish({'statusconnect': '0'}, force=True)
+            if config.get('autoconnect'):
+                machine.request_connect()
+        else:
+            machine.update_config(config)
+        return machine
+
+    def remove(self, eq_id):
+        with self.lock:
+            machine = self.machines.pop(eq_id, None)
+        if machine is not None:
+            machine.stop()
 
 
-def listen():
-	jeedom_socket.open()
-	logging.info("Start listening...")
-	shared.JEEDOM_COM.send_change_immediate({'apikey':shared.apikey,'device':shared.device,'statusconnect':'0'})
-	threading.Thread(target=read_socket, args=('socket',)).start()
-	logging.debug('Read Socket Thread Launched')
-	threading.Thread(target=printer_connexion, args=('socket',)).start()
-	logging.debug('Printer Connexion Thread Launched')
+def main():
+    parser = argparse.ArgumentParser(description='Démon du plugin Jeedom snapmaker')
+    parser.add_argument('--loglevel', help='Niveau de log', type=str, default='error')
+    parser.add_argument('--socketport', help='Port du socket du démon', type=int, required=True)
+    parser.add_argument('--callback', help='URL de callback Jeedom', type=str, required=True)
+    parser.add_argument('--apikey', help='Clé API du plugin', type=str, required=True)
+    parser.add_argument('--cycle', help='Cycle d\'envoi vers Jeedom (s)', type=float, default=0.5)
+    parser.add_argument('--pid', help='Fichier PID', type=str, required=True)
+    args = parser.parse_args()
+
+    logging.basicConfig(level=jeedom_utils.convert_log_level(args.loglevel), format=LOG_FORMAT,
+                        datefmt='%Y-%m-%d %H:%M:%S')
+    logging.getLogger('urllib3').setLevel(logging.WARNING)
+    logging.info('Démarrage du démon snapmakerd')
+    logging.info('Log level : %s', args.loglevel)
+    logging.info('Socket port : %s', args.socketport)
+    logging.info('Callback : %s', args.callback)
+    logging.info('Cycle : %s', args.cycle)
+    logging.info('PID file : %s', args.pid)
+    logging.info('Types de machine : %s', ', '.join(sorted(MACHINE_CLASSES)))
+
+    daemon = Daemon(args)
+
+    def handler(signum=None, frame=None):
+        logging.debug('Signal %s reçu', signum)
+        daemon.shutdown()
+
+    signal.signal(signal.SIGINT, handler)
+    signal.signal(signal.SIGTERM, handler)
+    try:
+        daemon.run()
+    except Exception as error:
+        logging.error('Erreur fatale : %s', error)
+        logging.info(traceback.format_exc())
+        daemon.shutdown(1)
 
 
-# ----------------------------------------------------------------------------
-
-def handler(signum=None, frame=None):
-	logging.debug("Signal %i caught, exiting..." % int(signum))
-	shutdown()
-
-def shutdown():
-	logging.debug("Shutdown")
-	logging.debug("Removing PID file " + str(shared.pidfile))
-	jeedom_socket.send_change_immediate({'apikey':shared.apikey,'statusconnect':'0'})
-	try:
-		os.remove(shared.pidfile)
-	except:
-		pass
-	try:
-		jeedom_socket.close()
-	except:
-		pass
-	try:
-		jeedom_serial.close()
-	except:
-		pass
-	logging.debug("Exit 0")
-	sys.stdout.flush()
-	os._exit(0)
-
-# ----------------------------------------------------------------------------
-
-parser = argparse.ArgumentParser(
-    description='Desmond Daemon for Jeedom plugin')
-parser.add_argument("--device", help="jeedomID", type=str)
-parser.add_argument("--printer", help="IPprinter", type=str)
-parser.add_argument("--token", help="Token", type=str)
-parser.add_argument("--loglevel", help="Log Level for the daemon", type=str)
-parser.add_argument("--callback", help="Callback", type=str)
-parser.add_argument("--apikey", help="Apikey", type=str)
-parser.add_argument("--cycle", help="Cycle to send event", type=str)
-parser.add_argument("--pid", help="Pid file", type=str)
-parser.add_argument("--socketport", help="Port for Zigbee server", type=str)
-args = parser.parse_args()
-
-if args.device:
-	shared.device = args.device
-if args.printer:
-	shared.printer = args.printer
-if args.token:
-	shared.token = args.token
-	if shared.token == "none":
-		shared.token = ""
-if args.loglevel:
-    shared.log_level = args.loglevel
-if args.callback:
-    shared.callback = args.callback
-if args.apikey:
-    shared.apikey = args.apikey
-if args.pid:
-    shared.pidfile = args.pid
-if args.cycle:
-    shared.cycle = float(args.cycle)
-if args.socketport:
-	shared.socket_port = args.socketport
-		
-shared.socket_port = int(shared.socket_port)
-
-jeedom_utils.set_log_level(shared.log_level)
-
-logging.info('Start demond')
-logging.info('Log level : '+str(shared.log_level))
-logging.info('Socket port : '+str(shared.socket_port))
-logging.info('Socket host : '+str(shared.socket_host))
-logging.info('PID file : '+str(shared.pidfile))
-logging.info('Apikey : '+str(shared.apikey))
-logging.info('Device : '+str(shared.device))
-logging.info('Printer : '+str(shared.printer))
-logging.info('Token : '+str(shared.token))
-logging.info('Callback : '+str(shared.callback))
-logging.info('Cycle : '+str(shared.cycle))
-
-signal.signal(signal.SIGINT, handler)
-signal.signal(signal.SIGTERM, handler)	
-
-try:
-	jeedom_utils.write_pid(str(shared.pidfile))
-	shared.JEEDOM_COM = jeedom_com(apikey = shared.apikey,url = shared.callback,cycle=shared.cycle)
-	if not shared.JEEDOM_COM.test():
-		logging.error('Network communication issues. Please fix your Jeedom network configuration.')
-		shutdown()
-	jeedom_socket = jeedom_socket(port=shared.socket_port,address=shared.socket_host)
-	listen()
-except Exception as e:
-	logging.error('Fatal error : '+str(e))
-	logging.info(traceback.format_exc())
-	shutdown()
+if __name__ == '__main__':
+    main()

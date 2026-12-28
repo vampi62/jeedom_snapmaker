@@ -1,0 +1,67 @@
+<!-- Socle commun des widgets snapmaker : styles, données et textes traduits.
+     Inclus en premier par chaque template de type (fragment "core"). Le JavaScript est dans ../snapmaker.js -->
+<style>
+	.snapmaker-widget .sm-body { position: absolute; top: 28px; bottom: 24px; left: 0; right: 0; overflow: auto; padding: 0 6px; text-align: center; }
+	.snapmaker-widget .sm-footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; text-align: right; padding-right: 6px; }
+	.snapmaker-widget .sm-footer i { margin-left: 8px; cursor: pointer; }
+	.snapmaker-widget .sm-panel { display: none; }
+	.snapmaker-widget[data-sm-panel="menu"] .sm-panel-menu,
+	.snapmaker-widget[data-sm-panel="files"] .sm-panel-files,
+	.snapmaker-widget[data-sm-panel="axes"] .sm-panel-axes { display: block; }
+	.snapmaker-widget .sm-section { margin: 6px 0; }
+	.snapmaker-widget .sm-section-title { cursor: pointer; font-weight: bold; }
+	.snapmaker-widget .sm-section-title:after { content: ' \25BE'; font-size: 0.8em; }
+	.snapmaker-widget .sm-section.sm-collapsed .sm-section-title:after { content: ' \25B8'; }
+	.snapmaker-widget .sm-section.sm-collapsed > .sm-section-body { display: none; }
+	.snapmaker-widget .sm-row { margin: 3px 0; }
+	.snapmaker-widget .sm-label { opacity: 0.8; }
+	.snapmaker-widget .sm-value { font-weight: bold; }
+	.snapmaker-widget .sm-msg:empty { display: none; }
+	.snapmaker-widget .sm-toggle .sm-on,
+	.snapmaker-widget .sm-toggle.sm-active .sm-off { display: none; }
+	.snapmaker-widget .sm-toggle.sm-active .sm-on { display: inline; }
+	.snapmaker-widget .sm-setpoint .input-group { max-width: 220px; margin: 2px auto; }
+	.snapmaker-widget .sm-setpoint .sm-input { text-align: center; }
+	.snapmaker-widget table.sm-filelist tbody tr { cursor: pointer; }
+	.snapmaker-widget table.sm-filelist tbody tr.sm-selected td { background-color: rgb(72, 150, 92); }
+	.snapmaker-widget .sm-file-details { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 2px 10px; text-align: left; }
+	.snapmaker-widget .sm-jog td { padding: 2px; text-align: center; vertical-align: middle; }
+	.snapmaker-widget .sm-jog button { min-width: 42px; min-height: 42px; }
+	.snapmaker-widget .vertical-range { writing-mode: vertical-lr; direction: rtl; width: 10px; height: 150px; padding: 0 5px; }
+	/* Visibilité selon l'état de l'imprimante (attributs data-sm-* posés sur la racine du widget) */
+	.snapmaker-widget:not([data-sm-connected="1"]) .sm-if-connected,
+	.snapmaker-widget[data-sm-connected="1"] .sm-if-offline,
+	.snapmaker-widget[data-sm-auth="1"] .sm-if-offline,
+	.snapmaker-widget:not([data-sm-connected="1"]):not([data-sm-auth="1"]) .sm-if-online,
+	.snapmaker-widget:not([data-sm-auth="1"]) .sm-if-auth,
+	.snapmaker-widget:not([data-sm-status="RUNNING"]):not([data-sm-status="PAUSED"]) .sm-if-job,
+	.snapmaker-widget:not([data-sm-status="RUNNING"]) .sm-if-running,
+	.snapmaker-widget:not([data-sm-status="PAUSED"]) .sm-if-paused,
+	.snapmaker-widget:not([data-sm-status="IDLE"]) .sm-if-idle,
+	.snapmaker-widget[data-sm-status="RUNNING"] .sm-if-not-running,
+	.snapmaker-widget:not([data-sm-axes="1"]) .sm-if-axes,
+	.snapmaker-widget:not([data-sm-power="1"]) .sm-if-power { display: none !important; }
+</style>
+<div class="sm-data" hidden data-json="#sm_data#"></div>
+<div class="sm-i18n" hidden>
+	<span data-sm-text="valueOf">{{Valeur du :}}</span>
+	<span data-sm-text="apply">{{Appliquer}}</span>
+	<span data-sm-text="yes">{{oui}}</span>
+	<span data-sm-text="no">{{non}}</span>
+	<span data-sm-text="cmdOk">{{Commande envoyée avec succès :}}</span>
+	<span data-sm-text="fileSent">{{Fichier envoyé avec succès}}</span>
+	<span data-sm-text="rc1">{{Fichier introuvable}}</span>
+	<span data-sm-text="rc2">{{Format de fichier non supporté ou envoi refusé}}</span>
+	<span data-sm-text="rc3">{{Commande non reconnue par ce type d'imprimante}}</span>
+	<span data-sm-text="rc4">{{Imprimante non connectée}}</span>
+	<span data-sm-text="rc5">{{Commande refusée dans l'état actuel de l'imprimante}}</span>
+	<span data-sm-text="rc6">{{Erreur de communication avec l'imprimante}}</span>
+	<span data-sm-text="rcUnknown">{{Erreur renvoyée par l'imprimante}}</span>
+	<span data-sm-text="confirmStop">{{Arrêter le travail en cours ?}}</span>
+	<span data-sm-text="confirmDelete">{{Supprimer ce fichier ?}}</span>
+	<span data-sm-text="powerOffRunning">{{Impossible de couper l'alimentation pendant un travail}}</span>
+	<span data-sm-text="transfer">{{Envoi du fichier vers l'imprimante en cours...}}</span>
+	<span data-sm-text="uploadOk">{{Fichier ajouté avec succès}}</span>
+	<span data-sm-text="uploadError">{{Une erreur est survenue lors de l'envoi du fichier}}</span>
+	<span data-sm-text="resumeOk">{{Fichier de reprise créé}}</span>
+</div>
